@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- the sun above the horizon -->
+    <path android:pathData="M30,64A24,24 0 0,1 78,64Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="54"
+                android:endY="64"
+                android:startX="54"
+                android:startY="40"
+                android:type="linear">
+                <item android:color="#FFFF4FA3" android:offset="0" />
+                <item android:color="#FFFFB347" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- the steppe -->
+    <path
+        android:fillColor="#FF14102C"
+        android:pathData="M0,64h108v44h-108z" />
+    <path
+        android:fillColor="#FF9B6BFF"
+        android:pathData="M0,63h108v1.6h-108z" />
+    <!-- equalizer bars -->
+    <path
+        android:pathData="M36,78L36,66"
+        android:strokeColor="#FF2EE6C8"
+        android:strokeLineCap="round"
+        android:strokeWidth="5" />
+    <path
+        android:pathData="M45,78L45,54"
+        android:strokeColor="#FF2EE6C8"
+        android:strokeLineCap="round"
+        android:strokeWidth="5" />
+    <path
+        android:pathData="M54,78L54,44"
+        android:strokeColor="#FF2EE6C8"
+        android:strokeLineCap="round"
+        android:strokeWidth="5" />
+    <path
+        android:pathData="M63,78L63,58"
+        android:strokeColor="#FF2EE6C8"
+        android:strokeLineCap="round"
+        android:strokeWidth="5" />
+    <path
+        android:pathData="M72,78L72,68"
+        android:strokeColor="#FF2EE6C8"
+        android:strokeLineCap="round"
+        android:strokeWidth="5" />
+</vector>

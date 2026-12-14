@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Степной бит</string>
+    <string name="app_version">Версия 1.0</string>
+
+    <!-- Подписи для озвучки и подсказок -->
+    <string name="cd_favorite">В избранное</string>
+    <string name="cd_more">Ещё</string>
+    <string name="cd_search">Поиск</string>
+    <string name="cd_add_music">Добавить музыку</string>
+    <string name="cd_back">Назад</string>
+    <string name="cd_close">Закрыть</string>
+    <string name="cd_select_all">Выбрать все</string>
+    <string name="cd_to_playlist">В плейлист</string>
+    <string name="cd_set_cover">Поставить обложку</string>
+    <string name="cd_remove">Убрать</string>
+    <string name="cd_play_pause">Играть или пауза</string>
+    <string name="cd_next">Следующий трек</string>
+    <string name="cd_prev">Предыдущий трек</string>
+    <string name="cd_queue">Очередь</string>
+    <string name="cd_shuffle">Вперемешку</string>
+    <string name="cd_repeat">Повтор</string>
+
+    <!-- Общие -->
+    <string name="cancel">Отмена</string>
+    <string name="close">Закрыть</string>
+    <string name="ok">Хорошо</string>
+    <string name="open">Открыть</string>
+    <string name="create">Создать</string>
+    <string name="delete">Удалить</string>
+    <string name="save">Сохранить</string>
+    <string name="saved">Сохранено</string>
+    <string name="play">Играть</string>
+    <string name="shuffle">Вперемешку</string>
+    <string name="error_empty">Впишите название</string>
+    <string name="zero_time">0:00</string>
+    <string name="file_missing">Файл не найден</string>
+    <string name="favorites">Избранное</string>
+
+    <!-- Главный экран -->
+    <string name="search_hint">Название, исполнитель, описание</string>
+    <string name="sort">Сортировка</string>
+    <string name="sort_title_dialog">Сортировка</string>
+    <string name="sort_title">По названию</string>
+    <string name="sort_artist">По исполнителю</string>
+    <string name="sort_recent">Сначала новые</string>
+    <string name="sort_longest">Сначала длинные</string>
+    <string name="tab_tracks">Треки</string>
+    <string name="tab_playlists">Плейлисты</string>
+    <string name="tab_more">Ещё</string>
+    <string name="found_count">Найдено: %d</string>
+    <string name="selected_count">Выбрано: %d</string>
+    <string name="empty_title">Здесь пока нет музыки</string>
+    <string name="empty_text">Скопируйте музыку на телефон и нажмите кнопку ниже: приложение найдёт треки. Потом к каждому можно дописать описание и поставить обложку. Интернет не нужен.</string>
+    <string name="nothing_found_title">Ничего не найдено</string>
+    <string name="nothing_found_text">Попробуйте другое слово. Поиск смотрит и в названии, и в исполнителе, и в вашем описании.</string>
+    <string name="add_folder">Выбрать папку</string>
+    <string name="add_scan">Найти на телефоне</string>
+    <string name="add_files">Выбрать файлы</string>
+    <string name="new_playlist">Новый плейлист</string>
+
+    <!-- Меню -->
+    <string name="menu_select">Выбрать несколько</string>
+    <string name="menu_shuffle_all">Играть вперемешку</string>
+    <string name="menu_sort">Сортировка</string>
+    <string name="menu_add_music">Добавить музыку</string>
+    <string name="menu_play_next">Играть следующим</string>
+    <string name="menu_add_queue">Добавить в очередь</string>
+    <string name="menu_add_playlist">Добавить в плейлист…</string>
+    <string name="menu_edit">Описание и обложка</string>
+    <string name="menu_remove_favorite">Убрать из избранного</string>
+    <string name="menu_remove_from_playlist">Убрать из плейлиста</string>
+    <string name="menu_remove_library">Убрать из приложения</string>
+    <string name="menu_edit_playlist">Название, описание, обложка</string>
+    <string name="menu_delete_playlist">Удалить плейлист</string>
+
+    <string name="toast_play_next">Будет играть следующим</string>
+    <string name="toast_added_queue">Добавлено в очередь</string>
+    <string name="toast_to_favorites">В избранное: %d</string>
+    <string name="toast_added_to_playlist">Добавлено в «%2$s»: %1$d</string>
+    <string name="toast_already_in_playlist">Эти треки уже в плейлисте «%s»</string>
+    <string name="toast_added_count">Добавлено: %d</string>
+
+    <string name="add_to_playlist_title">Добавить в плейлист</string>
+    <string name="new_playlist_item">Новый плейлист…</string>
+    <string name="new_playlist_title">Новый плейлист</string>
+    <string name="playlist_name_hint">Название плейлиста</string>
+    <string name="delete_playlist_title">Удалить плейлист?</string>
+    <string name="delete_playlist_message">Плейлист «%s» будет удалён. Сами треки останутся в приложении.</string>
+
+    <string name="remove_title">Убрать из приложения?</string>
+    <string name="remove_yes">Убрать</string>
+    <string name="remove_one_message">Трек пропадёт из приложения вместе с описанием и обложкой. Сам файл на телефоне останется на месте.</string>
+    <string name="remove_many_message">Треков: %d. Они пропадут из приложения вместе с описаниями и обложками. Сами файлы на телефоне останутся на месте.</string>
+
+    <!-- Добавление музыки -->
+    <string name="add_music_title">Добавить музыку</string>
+    <string name="add_folder_long">Выбрать папку с музыкой</string>
+    <string name="add_folder_sub">Сразу вся музыка из папки и вложенных папок. Лучший способ для большой коллекции.</string>
+    <string name="add_scan_long">Найти музыку на телефоне</string>
+    <string name="add_scan_sub">Приложение само найдёт все треки на телефоне</string>
+    <string name="add_files_long">Выбрать отдельные файлы</string>
+    <string name="add_files_sub">Несколько треков через системное окно</string>
+    <string name="import_searching">Ищу музыку…</string>
+    <string name="import_progress">Добавляю музыку: %1$d из %2$d</string>
+    <string name="import_busy">Подождите, пока закончится предыдущее добавление</string>
+    <string name="audio_permission_denied">Без разрешения приложение не сможет найти музыку сама. Можно выбрать папку или файлы вручную.</string>
+    <string name="no_folder_picker">На этом телефоне нет окна выбора папки. Выберите файлы.</string>
+
+    <!-- Вкладка «Ещё» -->
+    <string name="more_section_add">Добавить музыку</string>
+    <string name="more_section_player">Плеер</string>
+    <string name="more_section_library">Библиотека</string>
+    <string name="equalizer">Эквалайзер</string>
+    <string name="equalizer_sub">Настроить звук и бас</string>
+    <string name="check_files">Проверить файлы</string>
+    <string name="check_files_sub">Найти пропавшие или перенесённые файлы</string>
+    <string name="check_files_missing">Не найдено файлов: %d</string>
+    <string name="check_files_working">Проверяю файлы…</string>
+    <string name="check_files_ok">Все файлы на месте</string>
+    <string name="check_files_found_title">Файлы не найдены</string>
+    <string name="check_files_found_message">Не найдено файлов: %d. Возможно, их перенесли или удалили.\n\nУбрать их из списка? Описания и обложки этих треков пропадут. Если вы просто переносили музыку, лучше не убирать: добавьте её заново (папкой или поиском), и описания вернутся сами.</string>
+    <string name="check_files_remove">Убрать из списка</string>
+    <string name="backup_save">Сохранить копию описаний</string>
+    <string name="backup_save_sub">Описания, плейлисты и обложки без самой музыки. Пригодится при переустановке.</string>
+    <string name="backup_restore">Восстановить из копии</string>
+    <string name="backup_restore_sub">Вернуть описания и обложки из сохранённой копии</string>
+    <string name="backup_restore_title">Восстановить из копии?</string>
+    <string name="backup_restore_message">Текущие описания, плейлисты и обложки будут заменены теми, что в копии. После этого заново добавьте музыку (папкой или поиском): описания сами привяжутся к тем же файлам.</string>
+    <string name="backup_restore_yes">Восстановить</string>
+    <string name="backup_working">Подождите…</string>
+    <string name="backup_saved">Копия сохранена. Треков: %1$d, обложек: %2$d</string>
+    <string name="backup_restored">Готово, треков восстановлено: %d. Теперь заново добавьте музыку: описания привяжутся сами.</string>
+    <string name="backup_failed">Не удалось сохранить копию</string>
+    <string name="backup_bad_file">Это не похоже на копию «Степного бита»</string>
+    <string name="about">О приложении</string>
+    <string name="about_text">%1$s\n\nТреков: %2$d\nОбщее время: %3$s\nРазмер: %4$s\n\nМузыка играет без интернета: у приложения нет доступа к сети. Все файлы остаются на вашем телефоне.</string>
+
+    <!-- Плейлисты -->
+    <string name="favorites_empty">Нажимайте на сердечко рядом с треком, и он появится здесь.</string>
+    <string name="playlist_empty">В плейлисте пока пусто. Нажмите «Добавить треки».</string>
+    <string name="add_tracks_to_playlist">Добавить треки</string>
+    <string name="pick_hint">Отметьте треки</string>
+    <string name="pick_done">Добавить: %d</string>
+
+    <!-- Окно плеера -->
+    <string name="now_playing">СЕЙЧАС ИГРАЕТ</string>
+    <string name="sleep_timer_short">Таймер</string>
+    <string name="equalizer_short">Эквалайзер</string>
+    <string name="to_playlist_short">В плейлист</string>
+    <string name="edit_short">Изменить</string>
+    <string name="about_track">О ТРЕКЕ</string>
+    <string name="add_description">Добавить описание</string>
+    <string name="album_prefix">Альбом:</string>
+    <string name="queue_title">Очередь: %d</string>
+    <string name="sleep_title">Таймер сна</string>
+    <string name="sleep_minutes">%d мин</string>
+    <string name="sleep_end_of_track">Остановить после этого трека</string>
+    <string name="sleep_end_of_track_short">Трек</string>
+    <string name="sleep_off">Выключить таймер</string>
+    <string name="sleep_set">Остановлю музыку через %d мин</string>
+    <string name="sleep_set_end">Остановлю после этого трека</string>
+    <string name="sleep_cancelled">Таймер выключен</string>
+
+    <!-- Редактор -->
+    <string name="edit_track_title">Описание и обложка</string>
+    <string name="edit_playlist_title">Плейлист</string>
+    <string name="cover_for_tracks">Обложка для треков: %d</string>
+    <string name="cover_from_gallery">Из галереи</string>
+    <string name="cover_from_camera">Сфотографировать</string>
+    <string name="cover_remove">Убрать свою обложку</string>
+    <string name="cover_failed">Не удалось прочитать картинку. Попробуйте другую.</string>
+    <string name="cover_not_chosen">Сначала выберите картинку</string>
+    <string name="no_camera">Не нашлось приложения камеры</string>
+    <string name="no_gallery">Не нашлось приложения для выбора картинок</string>
+    <string name="field_title">Название</string>
+    <string name="field_playlist_name">Название плейлиста</string>
+    <string name="field_artist">Исполнитель</string>
+    <string name="field_album">Альбом</string>
+    <string name="field_description">Описание</string>
+    <string name="description_hint">О чём этот трек: настроение, где его слушать, кто подарил…</string>
+    <string name="discard_title">Закрыть без сохранения?</string>
+    <string name="discard_message">Изменения, которые вы не сохранили, пропадут.</string>
+    <string name="discard_yes">Закрыть</string>
+
+    <!-- Эквалайзер -->
+    <string name="eq_unavailable">На этом телефоне эквалайзер недоступен.</string>
+    <string name="eq_preset">Заготовка: %s</string>
+    <string name="eq_custom">свои настройки</string>
+    <string name="eq_presets_title">Выберите заготовку</string>
+    <string name="eq_bass">Бас</string>
+    <string name="eq_reset">Сбросить</string>
+</resources>
