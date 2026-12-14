@@ -1,4 +1,4 @@
 plugins { id("com.android.application") }
 android { namespace = "com.tarotatlas.app"; compileSdk = 35
-  defaultConfig { applicationId = "com.tarotatlas.app"; minSdk = 29; targetSdk = 35; versionCode = 4; versionName = "0.4" }
+  defaultConfig { applicationId = "com.tarotatlas.app"; minSdk = 29; targetSdk = 35; versionCode = 5; versionName = "0.5" }
 }
