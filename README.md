@@ -1,1 +1,7 @@
-CryptoPulseWidget — Android crypto price widget for BTC, ETH and TRX
+# Крипто Пульс: настоящий Android home-screen widget
+Исходный проект Android Studio. Это НЕ готовый APK: сборка в данной среде не выполнялась.
+Откройте папку проекта в Android Studio, дождитесь Gradle Sync, затем Build > Build APK(s).
+Установите APK на Android. Долгое нажатие на главный экран > Виджеты > Крипто Пульс.
+Курсы BTC, ETH, TRX в USD и изменение за 24 ч загружаются из публичного API CoinGecko.
+Android управляет обновлением, обычно не чаще примерно 30 минут; API может ограничивать запросы.
+При ошибке сети отображается предупреждение, старые значения могут остаться на экране.
