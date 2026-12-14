@@ -353,7 +353,17 @@ public class MainActivity extends Activity {
     add(body,action("＋  Создать личную колоду",()->addDeck()));gap(body,12);
     if(ownDecks.isEmpty())add(body,text("Пока здесь нет личных колод. Создайте первую и загрузите собственные карты.",15,MUTED,false));
     for(String d:ownDecks){
-      LinearLayout t=tile();add(t,text("✦  "+d,19,GOLD,true));gap(t,8);
+      LinearLayout t=tile();
+      ArrayList<String> owned=ownCards.get(d);
+      if(owned!=null&&!owned.isEmpty()){
+        String imageUri=photos.get(d+"|"+owned.get(0));
+        if(imageUri!=null){
+          ImageView cover=new ImageView(this);cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+          t.addView(cover,new LinearLayout.LayoutParams(-1,dp(150)));
+          CardImages.loadPersonal(this,Uri.parse(imageUri),cover);gap(t,9);
+        }
+      }
+      add(t,text("✦  "+d,19,GOLD,true));gap(t,8);
       add(t,text((ownCards.containsKey(d)?ownCards.get(d).size():0)+" карт · ваши изображения",13,MUTED,false));
       add(body,t);gap(body,10);t.setOnClickListener(v->{deck=d;showDeck();});
     }
@@ -440,37 +450,51 @@ public class MainActivity extends Activity {
       if(name.toLowerCase(Locale.ROOT).contains(term.toLowerCase(Locale.ROOT)))matches.add(name);
     }
     int displayed=Math.min(matches.size(),limit);
-    for(int i=0;i<displayed;i++){
-      String c=matches.get(i),ck=deck+"|"+c;
-      final String name=c;
-      LinearLayout t=tile(),h=row();
-      String local=photos.get(ck);
-      if(local!=null||CardImages.has(deck,c)){
+    LinearLayout grid=column();add(list,grid);
+    for(int i=0;i<displayed;i+=2){
+      LinearLayout r=row();r.setGravity(Gravity.TOP);
+      for(int j=0;j<2;j++){
+        if(j==1){
+          View gutter=new View(this);r.addView(gutter,new LinearLayout.LayoutParams(dp(9),1));
+        }
+        if(i+j>=displayed){
+          r.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));continue;
+        }
+        final String c=matches.get(i+j),ck=deck+"|"+c;
+        LinearLayout tile=tile();pad(tile,11,11,12,11);
+        FrameLayout artwork=new FrameLayout(this);
+        artwork.setBackground(shape(0xff30243b,0xff79604e,11));
         ImageView image=new ImageView(this);
         image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        image.setBackground(shape(0xff34283f,0xff816649,8));
-        h.addView(image,new LinearLayout.LayoutParams(dp(69),dp(103)));
-        if(local!=null){try{image.setImageURI(Uri.parse(local));}catch(Exception ignored){}}
-        else CardImages.load(this,deck,c,image);
-      }else{
-        TextView icon=text("✦",24,GOLD,true);h.addView(icon,new LinearLayout.LayoutParams(dp(54),-2));
+        artwork.addView(image,new FrameLayout.LayoutParams(-1,-1));
+        String local=photos.get(ck);
+        if(local!=null){CardImages.loadPersonal(this,Uri.parse(local),image);}
+        else if(CardImages.has(deck,c))CardImages.load(this,deck,c,image);
+        else{
+          image.setImageResource(com.tarotatlas.app.R.drawable.priestess_icon);
+          image.setAlpha(.65f);
+        }
+        tile.addView(artwork,new LinearLayout.LayoutParams(-1,dp(190)));
+        gap(tile,9);
+        TextView name=text(c,14,TEXT,true);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);
+        add(tile,name);
+        gap(tile,7);
+        TextView fav=text(favorites.contains(ck)?"★  Избранное":"☆  В избранное",11,GOLD,false);
+        add(tile,fav);
+        fav.setOnClickListener(v->{
+          if(!favorites.add(ck))favorites.remove(ck);
+          store();fav.setText(favorites.contains(ck)?"★  Избранное":"☆  В избранное");
+        });
+        r.addView(tile,new LinearLayout.LayoutParams(0,-2,1));
+        tile.setOnClickListener(v->{selected=c;showCard();});
       }
-      LinearLayout txt=column();pad(txt,0,10,0,0);
-      h.addView(txt,new LinearLayout.LayoutParams(0,-2,1));
-      add(txt,text(c,16,TEXT,true));
-      gap(txt,6);add(txt,text(ownDecks.contains(deck)?"Личная карта":"Иллюстрация колоды",12,MUTED,false));
-      TextView fav=text(favorites.contains(ck)?"★":"☆",21,GOLD,false);
-      pad(fav,3,7,3,7);h.addView(fav);
-      fav.setOnClickListener(v->{if(favorites.contains(ck))favorites.remove(ck);else favorites.add(ck);store();fav.setText(favorites.contains(ck)?"★":"☆");});
-      add(t,h);add(list,t);gap(list,8);
-      t.setOnClickListener(v->{selected=name;showCard();});
+      add(grid,r);gap(grid,10);
     }
     if(displayed==0)add(list,text("Здесь пока пусто. Добавьте карты или измените поиск.",15,MUTED,false));
-    if(displayed<matches.size()){
-      add(list,action("↓  Показать ещё карты ("+(matches.size()-displayed)+")",()->renderCardsPage(list,term,onlyFav,limit+12)));
-    }
+    if(displayed<matches.size())add(list,action("↓  Показать ещё карты ("+(matches.size()-displayed)+")",
+      ()->renderCardsPage(list,term,onlyFav,limit+12)));
   }
-    void showFavorites(){section="favorites";init("Избранное","Быстрый доступ к важным картам");LinearLayout list=column();add(body,list);for(String d:allDecks()){renderFavoriteDeck(list,d);}if(list.getChildCount()==0)add(list,text("Пока нет избранных карт. Нажмите ☆ рядом с картой.",15,MUTED,false));}
+  void showFavorites(){section="favorites";init("Избранное","Быстрый доступ к важным картам");LinearLayout list=column();add(body,list);for(String d:allDecks()){renderFavoriteDeck(list,d);}if(list.getChildCount()==0)add(list,text("Пока нет избранных карт. Нажмите ☆ рядом с картой.",15,MUTED,false));}
   ArrayList<String> cardsForDeck(String d){
     if(ownDecks.contains(d))return new ArrayList<>(ownCards.containsKey(d)?ownCards.get(d):new ArrayList<String>());
     Map<String,String> m=CardImages.deckImages(d);
@@ -482,7 +506,7 @@ public class MainActivity extends Activity {
   String keywords(){int i=majorIndex();if(i>=0)return KEY[i];for(int j=0;j<SUITS.length;j++)if(selected.endsWith(SUITS[j]))return THEMES[j];return "исследование • рефлексия";}
   String meaning(){int i=majorIndex();if(i>=0)return MEAN[i];for(int j=0;j<SUITS.length;j++)if(selected.endsWith(SUITS[j])){for(int r=0;r<RANKS.length;r++)if(selected.startsWith(RANKS[r]+" "))return RANK_MEAN[r]+" В этой карте особенно важны "+THEMES[j]+". Присмотритесь, где сегодня можно действовать осознанно и бережно."; }return "Запишите личную трактовку для этой карты.";}
   String reversed(){int i=majorIndex();if(i>=0)return "В перевёрнутом положении тема карты может проявляться как внутреннее сопротивление или избыток: "+KEY[i]+". Спросите себя, что нуждается в балансе.";return "В перевёрнутом положении исследуйте задержки, дисбаланс и скрытые переживания в теме этой карты. Это не предсказание, а повод для размышления.";}
-  void showCard(){section="card";init(selected,deck);add(body,action("‹  К колоде",()->showDeck()));gap(body,12);LinearLayout art=column();art.setGravity(Gravity.CENTER);art.setBackground(shape(0xff292135,GOLD,22));pad(art,24,16,24,16);ImageView img=new ImageView(this);img.setAdjustViewBounds(true);img.setScaleType(ImageView.ScaleType.FIT_CENTER);String uri=photos.get(key());if(uri!=null){try{img.setImageURI(Uri.parse(uri));art.addView(img,new LinearLayout.LayoutParams(-1,dp(300)));}catch(Exception e){add(art,text("✦",80,GOLD,true));}}else if(CardImages.has(deck,selected)){ImageView original=new ImageView(this);original.setAdjustViewBounds(true);original.setScaleType(ImageView.ScaleType.FIT_CENTER);original.setBackground(shape(0xff171321,GOLD,15));art.addView(original,new LinearLayout.LayoutParams(-1,dp(420)));CardImages.load(this,deck,selected,original);gap(art,8);add(art,text("Классическая иллюстрация • Wikimedia Commons",12,MUTED,false));}else{TarotArtView drawing=new TarotArtView(this,selected);add(art,drawing);gap(art,8);add(art,text("✧  Добавить свою фотографию",12,MUTED,false));}add(body,art);gap(body,10);if(CardImages.has(deck,selected)||photos.containsKey(key())){add(body,action("↓  Сохранить изображение карты",()->saveCardImage()));gap(body,10);}LinearLayout tools=row();TextView photo=action("＋ Фото",()->pickPhoto());TextView fav=action(favorites.contains(key())?"★ В избранном":"☆ Избранное",()->{if(!favorites.add(key()))favorites.remove(key());store();showCard();});tools.addView(photo,new LinearLayout.LayoutParams(0,-2,1));tools.addView(fav,new LinearLayout.LayoutParams(0,-2,1));add(body,tools);gap(body,12);LinearLayout desc=tile();add(desc,text("Ключевые слова",13,GOLD,true));gap(desc,5);add(desc,text(keywords(),15,TEXT,false));gap(desc,15);add(desc,text("Прямое положение",16,GOLD,true));gap(desc,6);add(desc,text(meaning(),15,TEXT,false));gap(desc,15);add(desc,text("Перевёрнутое положение",16,GOLD,true));gap(desc,6);add(desc,text(reversed(),15,TEXT,false));gap(desc,15);add(desc,text("Авторская трактовка",16,GOLD,true));gap(desc,6);add(desc,text(notes.getOrDefault(key(),"Пока нет личных заметок"),15,TEXT,false));gap(desc,12);add(desc,action("✎  Редактировать заметку",()->editNote()));add(body,desc);gap(body,10);add(body,action("✦  Создать сторис с этой картой",()->showStudio()));}
+  void showCard(){section="card";init(selected,deck);add(body,action("‹  К колоде",()->showDeck()));gap(body,12);LinearLayout art=column();art.setGravity(Gravity.CENTER);art.setBackground(shape(0xff292135,GOLD,22));pad(art,24,16,24,16);ImageView img=new ImageView(this);img.setAdjustViewBounds(true);img.setScaleType(ImageView.ScaleType.FIT_CENTER);String uri=photos.get(key());if(uri!=null){try{CardImages.loadPersonal(this,Uri.parse(uri),img);art.addView(img,new LinearLayout.LayoutParams(-1,dp(300)));}catch(Exception e){add(art,text("✦",80,GOLD,true));}}else if(CardImages.has(deck,selected)){ImageView original=new ImageView(this);original.setAdjustViewBounds(true);original.setScaleType(ImageView.ScaleType.FIT_CENTER);original.setBackground(shape(0xff171321,GOLD,15));art.addView(original,new LinearLayout.LayoutParams(-1,dp(420)));CardImages.load(this,deck,selected,original);gap(art,8);add(art,text("Классическая иллюстрация • Wikimedia Commons",12,MUTED,false));}else{TarotArtView drawing=new TarotArtView(this,selected);add(art,drawing);gap(art,8);add(art,text("✧  Добавить свою фотографию",12,MUTED,false));}add(body,art);gap(body,10);if(CardImages.has(deck,selected)||photos.containsKey(key())){add(body,action("↓  Сохранить изображение карты",()->saveCardImage()));gap(body,10);}LinearLayout tools=row();TextView photo=action("＋ Фото",()->pickPhoto());TextView fav=action(favorites.contains(key())?"★ В избранном":"☆ Избранное",()->{if(!favorites.add(key()))favorites.remove(key());store();showCard();});tools.addView(photo,new LinearLayout.LayoutParams(0,-2,1));tools.addView(fav,new LinearLayout.LayoutParams(0,-2,1));add(body,tools);gap(body,12);LinearLayout desc=tile();add(desc,text("Ключевые слова",13,GOLD,true));gap(desc,5);add(desc,text(keywords(),15,TEXT,false));gap(desc,15);add(desc,text("Прямое положение",16,GOLD,true));gap(desc,6);add(desc,text(meaning(),15,TEXT,false));gap(desc,15);add(desc,text("Перевёрнутое положение",16,GOLD,true));gap(desc,6);add(desc,text(reversed(),15,TEXT,false));gap(desc,15);add(desc,text("Авторская трактовка",16,GOLD,true));gap(desc,6);add(desc,text(notes.getOrDefault(key(),"Пока нет личных заметок"),15,TEXT,false));gap(desc,12);add(desc,action("✎  Редактировать заметку",()->editNote()));add(body,desc);gap(body,10);add(body,action("✦  Создать сторис с этой картой",()->showStudio()));}
   void saveCardImage(){
     try{
       Bitmap bm=null;
@@ -537,7 +561,7 @@ public class MainActivity extends Activity {
   }
     EditText studioText;int theme=0;
   void showStudio(){section="studio";init("Таро-студия","Готовые сторис для WhatsApp, Instagram и статусов");add(body,action("‹  Назад к карте",()->showCard()));gap(body,12);LinearLayout card=tile();add(card,text("9:16 • 1080 × 1920",13,GOLD,true));gap(card,8);add(card,text("✦  "+selected,24,TEXT,true));gap(card,9);add(card,text(meaning(),15,MUTED,false));gap(card,8);add(card,text("Оригинальное оформление, ваше фото и текст",12,GOLD,false));add(body,card);gap(body,12);add(body,text("Текст публикации (можно изменить)",15,GOLD,true));studioText=new EditText(this);studioText.setText(notes.getOrDefault(key(),"Карта дня: "+selected+"\n\n"+meaning()+"\n\nВопрос для размышления: что эта карта подсказывает мне сегодня?"));studioText.setMinLines(6);studioText.setTextColor(TEXT);studioText.setHintTextColor(MUTED);studioText.setBackground(shape(PANEL,0xff665341,15));pad(studioText,12,14,12,14);add(body,studioText);gap(body,12);add(body,action("◐  Изменить стиль: "+(theme==0?"Тёмное золото":"Ночная слива"),()->{theme=(theme+1)%2;showStudio();}));gap(body,9);add(body,action("↓  Сохранить сторис в галерею",()->exportStory(false)));gap(body,9);add(body,action("↗  Поделиться сторис",()->exportStory(true)));gap(body,10);add(body,text("Для публикации используйте собственные фото или изображения с подходящими правами. Материалы не отправляются на сервер.",12,MUTED,false));}
-  Bitmap storyBitmap(){int W=1080,H=1920;Bitmap bmp=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(bmp);Paint p=new Paint(3);p.setColor(theme==0?0xff11101d:0xff2b172d);c.drawRect(0,0,W,H,p);p.setColor(GOLD);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5);c.drawRoundRect(55,55,1025,1865,36,36,p);c.drawRoundRect(78,78,1002,1842,30,30,p);p.setStyle(Paint.Style.FILL);drawCenter(c,"✦  T A R O T   A T L A S  ✦",95,45,GOLD,true);int start=190;String uri=photos.get(key());if(uri!=null){try{InputStream is=getContentResolver().openInputStream(Uri.parse(uri));Bitmap im=BitmapFactory.decodeStream(is);is.close();if(im!=null){Rect src=new Rect(0,0,im.getWidth(),im.getHeight());Rect dst=new Rect(175,190,905,1130);c.drawBitmap(im,src,dst,p);}}catch(Exception ignored){}}else{Bitmap cached=CardImages.cached(this,deck,selected);if(cached!=null){Rect src=new Rect(0,0,cached.getWidth(),cached.getHeight());Rect dst=new Rect(175,190,905,1130);c.drawBitmap(cached,src,dst,p);}else{TarotArtView drawing=new TarotArtView(this,selected);drawing.measure(View.MeasureSpec.makeMeasureSpec(730,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(940,View.MeasureSpec.EXACTLY));drawing.layout(0,0,730,940);c.save();c.translate(175,190);drawing.draw(c);c.restore();}}drawCenter(c,selected,1230,58,GOLD,true);String content=studioText!=null?studioText.getText().toString():meaning();drawWrapped(c,content,145,1330,800,37,48,TEXT,9);drawCenter(c,"✦  Сохраняй свой свет  ✦",1788,31,GOLD,false);return bmp;}
+  Bitmap storyBitmap(){int W=1080,H=1920;Bitmap bmp=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(bmp);Paint p=new Paint(3);p.setColor(theme==0?0xff11101d:0xff2b172d);c.drawRect(0,0,W,H,p);p.setColor(GOLD);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5);c.drawRoundRect(55,55,1025,1865,36,36,p);c.drawRoundRect(78,78,1002,1842,30,30,p);p.setStyle(Paint.Style.FILL);drawCenter(c,"✦  T A R O T   A T L A S  ✦",95,45,GOLD,true);int start=190;String uri=photos.get(key());if(uri!=null){try{InputStream is=getContentResolver().openInputStream(Uri.parse(uri));is.close();Bitmap im=CardImages.decodePersonal(this,Uri.parse(uri),1100);if(im!=null){Rect src=new Rect(0,0,im.getWidth(),im.getHeight());Rect dst=new Rect(175,190,905,1130);c.drawBitmap(im,src,dst,p);}}catch(Exception ignored){}}else{Bitmap cached=CardImages.cached(this,deck,selected);if(cached!=null){Rect src=new Rect(0,0,cached.getWidth(),cached.getHeight());Rect dst=new Rect(175,190,905,1130);c.drawBitmap(cached,src,dst,p);}else{TarotArtView drawing=new TarotArtView(this,selected);drawing.measure(View.MeasureSpec.makeMeasureSpec(730,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(940,View.MeasureSpec.EXACTLY));drawing.layout(0,0,730,940);c.save();c.translate(175,190);drawing.draw(c);c.restore();}}drawCenter(c,selected,1230,58,GOLD,true);String content=studioText!=null?studioText.getText().toString():meaning();drawWrapped(c,content,145,1330,800,37,48,TEXT,9);drawCenter(c,"✦  Сохраняй свой свет  ✦",1788,31,GOLD,false);return bmp;}
   void drawCenter(Canvas c,String s,int y,int size,int color,boolean bold){Paint p=new Paint(3);p.setColor(color);p.setTextSize(size);p.setTextAlign(Paint.Align.CENTER);if(bold)p.setTypeface(Typeface.create("serif",Typeface.BOLD));c.drawText(s,540,y,p);}
   void drawWrapped(Canvas c,String s,int x,int y,int max,int size,int line,int color,int maxLines){Paint p=new Paint(3);p.setColor(color);p.setTypeface(Typeface.create("serif",0));p.setTextSize(size);int cy=y,lines=0;for(String para:s.split("\n",-1)){String current="";for(String word:para.split(" ")){String next=current.isEmpty()?word:current+" "+word;if(p.measureText(next)>max&&!current.isEmpty()){c.drawText(current,x,cy,p);cy+=line;lines++;if(lines>=maxLines)return;current=word;}else current=next;}c.drawText(current,x,cy,p);cy+=line;lines++;if(lines>=maxLines)return;}}
   void exportStory(boolean share){try{Bitmap bmp=storyBitmap();String name="tarot_atlas_"+System.currentTimeMillis()+".png";android.content.ContentValues values=new android.content.ContentValues();values.put(MediaStore.Images.Media.DISPLAY_NAME,name);values.put(MediaStore.Images.Media.MIME_TYPE,"image/png");values.put(MediaStore.Images.Media.RELATIVE_PATH,"Pictures/TarotAtlas");Uri uri=getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values);if(uri==null)throw new IOException("MediaStore");try(OutputStream out=getContentResolver().openOutputStream(uri)){if(!bmp.compress(Bitmap.CompressFormat.PNG,95,out))throw new IOException("PNG");}bmp.recycle();if(share){Intent s=new Intent(Intent.ACTION_SEND);s.setType("image/png");s.putExtra(Intent.EXTRA_STREAM,uri);s.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(Intent.createChooser(s,"Поделиться картой"));}else Toast.makeText(this,"Сохранено в Pictures/TarotAtlas",Toast.LENGTH_LONG).show();}catch(Exception e){new AlertDialog.Builder(this).setMessage("Не удалось сохранить: "+e.getMessage()).setPositiveButton("OK",null).show();}}
