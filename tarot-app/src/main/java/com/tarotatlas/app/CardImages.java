@@ -98,6 +98,12 @@ public class CardImages {
     RWS.put("Король Жезлов", "https://upload.wikimedia.org/wikipedia/commons/c/ce/Wands14.jpg");
   }
   public static int available(){return RWS.size();}
+  public static Bitmap cached(Context context,String deck,String card){
+    if(!has(deck,card))return null;
+    File target=new File(new File(context.getCacheDir(),"rws-images"),safe(card)+".jpg");
+    if(!target.exists())return null;
+    return BitmapFactory.decodeFile(target.getAbsolutePath());
+  }
   public static boolean has(String deck,String card){
     return "Райдер — Уэйт — Смит".equals(deck) && RWS.containsKey(card);
   }
