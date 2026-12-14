@@ -18,9 +18,9 @@ import java.io.*;
 
 public class MainActivity extends Activity {
   final int BG=0xff0f101c, PANEL=0xff201c2b, GOLD=0xffe6bc73, TEXT=0xfffaf1e7, MUTED=0xffc7b9ac, RED=0xfff0a3b0;
-  LinearLayout root, body, bar; ScrollView scroll;
+  LinearLayout root, body, bar, drawer; ScrollView scroll; FrameLayout shell; View scrim; ArrayList<String> activeSpread=new ArrayList<>();
   android.content.SharedPreferences prefs;
-  String deck="Райдер — Уэйт — Смит", selected="Шут", query="", section="decks", storyNote="", pickedUri="";
+  String deck="Райдер — Уэйт — Смит", selected="Шут", query="", section="dashboard", storyNote="", pickedUri="";
   HashSet<String> favorites=new HashSet<>();
   Map<String,String> photos=new HashMap<>(), notes=new HashMap<>();
   ArrayList<String> ownDecks=new ArrayList<>();
@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
   final String[] RANKS={"Туз","Двойка","Тройка","Четвёрка","Пятёрка","Шестёрка","Семёрка","Восьмёрка","Девятка","Десятка","Паж","Рыцарь","Королева","Король"};
   final String[] THEMES={"вдохновение, инициатива и энергия","чувства, отношения и эмоциональная близость","мысли, решения и сложные разговоры","деньги, тело, работа и практические результаты"};
   final String[] RANK_MEAN={"Начало нового импульса.","Выбор направления и первые шаги.","Развитие замысла и сотрудничество.","Укрепление опоры и устойчивость.","Испытание, которое требует пересмотра.","Переход к более спокойному этапу.","Защита ценного и обозначение границ.","Ускорение событий и концентрация.","Зрелость опыта и личная устойчивость.","Итог цикла, результаты и ответственность.","Любознательность и открытость знаниям.","Смелое движение к цели.","Забота, внутреннее понимание и зрелость.","Мастерство, лидерство и разумное распоряжение ресурсами."};
-  @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);prefs=getSharedPreferences("atlas-v1",MODE_PRIVATE);restore();showHome();}
+  @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);prefs=getSharedPreferences("atlas-v1",MODE_PRIVATE);restore();showDashboard();}
   void restore(){try{JSONArray a=new JSONArray(prefs.getString("fav","[]"));for(int i=0;i<a.length();i++)favorites.add(a.getString(i));a=new JSONArray(prefs.getString("decks","[]"));for(int i=0;i<a.length();i++)ownDecks.add(a.getString(i));JSONObject o=new JSONObject(prefs.getString("photos","{}"));Iterator<String> it=o.keys();while(it.hasNext()){String k=it.next();photos.put(k,o.getString(k));}o=new JSONObject(prefs.getString("notes","{}"));it=o.keys();while(it.hasNext()){String k=it.next();notes.put(k,o.getString(k));}}catch(Exception ignored){}}
   void store(){try{JSONObject p=new JSONObject(),n=new JSONObject();for(String k:photos.keySet())p.put(k,photos.get(k));for(String k:notes.keySet())n.put(k,notes.get(k));prefs.edit().putString("fav",new JSONArray(favorites).toString()).putString("decks",new JSONArray(ownDecks).toString()).putString("photos",p.toString()).putString("notes",n.toString()).apply();}catch(Exception ignored){}}
   GradientDrawable shape(int color,int stroke,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
@@ -68,8 +68,246 @@ public class MainActivity extends Activity {
   void gap(LinearLayout p,int h){View v=new View(this);p.addView(v,new LinearLayout.LayoutParams(1,dp(h)));}
   LinearLayout tile(){LinearLayout v=column();pad(v,15,16,15,16);v.setBackground(shape(PANEL,0xff463b4a,18));return v;}
   TextView action(String label,Runnable task){TextView a=text(label,14,GOLD,true);a.setGravity(Gravity.CENTER);pad(a,10,14,10,14);a.setBackground(shape(0xff352a35,0xff75604b,12));a.setOnClickListener(v->task.run());return a;}
-  void init(String title,String subtitle){root=column();root.setBackgroundColor(BG);setContentView(root);LinearLayout top=column();pad(top,14,20,11,20);top.setBackgroundColor(0xff191625);add(top,text("✦  TAROT ATLAS",14,GOLD,true));gap(top,5);add(top,text(title,26,TEXT,true));if(subtitle!=null)add(top,text(subtitle,12,MUTED,false));add(root,top);scroll=new ScrollView(this);scroll.setFillViewport(true);body=column();pad(body,12,16,32,16);scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));bar=row();pad(bar,8,7,10,7);bar.setBackgroundColor(0xff191625);add(root,bar);nav();}
-  void nav(){bar.removeAllViews();String[] labels={"⌂  Колоды","★  Избранное","✧  Карта дня"};Runnable[] acts={()->showHome(),()->showFavorites(),()->random()};for(int i=0;i<3;i++){final Runnable r=acts[i];TextView t=text(labels[i],12,GOLD,true);t.setGravity(Gravity.CENTER);pad(t,11,5,11,5);bar.addView(t,new LinearLayout.LayoutParams(0,-2,1));t.setOnClickListener(v->r.run());}}
+  void init(String title,String subtitle){
+    shell=new FrameLayout(this);
+    root=column();root.setBackgroundColor(BG);shell.addView(root,new FrameLayout.LayoutParams(-1,-1));
+    setContentView(shell);
+    LinearLayout top=column();pad(top,10,17,12,17);top.setBackgroundColor(0xff191625);
+    LinearLayout head=row();
+    TextView menu=text("☰",28,GOLD,false);menu.setGravity(Gravity.CENTER);pad(menu,6,10,6,14);
+    head.addView(menu,new LinearLayout.LayoutParams(dp(55),dp(48)));
+    menu.setOnClickListener(v->openDrawer());
+    LinearLayout brand=column();head.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
+    add(brand,text("✦  ТАРО АТЛАС",14,GOLD,true));
+    add(brand,text("Личная библиотека",11,MUTED,false));
+    ImageView crest=new ImageView(this);crest.setImageResource(com.tarotatlas.app.R.drawable.priestess_icon);
+    crest.setScaleType(ImageView.ScaleType.CENTER_CROP);
+    LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(45),dp(45));head.addView(crest,cp);
+    add(top,head);gap(top,10);
+    add(top,text(title,25,TEXT,true));
+    if(subtitle!=null)add(top,text(subtitle,12,MUTED,false));
+    add(root,top);
+    scroll=new ScrollView(this);scroll.setFillViewport(true);body=column();pad(body,12,16,35,16);
+    scroll.addView(body);
+    root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+    bar=row();pad(bar,8,7,10,7);bar.setBackgroundColor(0xff191625);add(root,bar);nav();
+  }
+  void nav(){
+    bar.removeAllViews();
+    String[] labels={"⌂  Главная","✦  Колоды","☾  Расклады","★  Избранное"};
+    Runnable[] acts={()->showDashboard(),()->showHome(),()->showSpreads(),()->showFavorites()};
+    for(int i=0;i<labels.length;i++){
+      final Runnable r=acts[i];TextView t=text(labels[i],11,GOLD,true);
+      t.setGravity(Gravity.CENTER);pad(t,12,4,12,4);
+      bar.addView(t,new LinearLayout.LayoutParams(0,-2,1));t.setOnClickListener(v->r.run());
+    }
+  }
+  void openDrawer(){
+    if(drawer!=null)return;
+    scrim=new View(this);scrim.setBackgroundColor(0xbb05040d);
+    shell.addView(scrim,new FrameLayout.LayoutParams(-1,-1));scrim.setOnClickListener(v->closeDrawer());
+    ScrollView sc=new ScrollView(this);sc.setFillViewport(true);
+    drawer=column();drawer.setBackgroundColor(0xff201b2a);pad(drawer,22,18,20,18);
+    FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(dp(300),-1,Gravity.START);
+    shell.addView(sc,lp);sc.addView(drawer);
+    ImageView priestess=new ImageView(this);priestess.setImageResource(com.tarotatlas.app.R.drawable.priestess_icon);
+    priestess.setScaleType(ImageView.ScaleType.CENTER_CROP);
+    drawer.addView(priestess,new LinearLayout.LayoutParams(dp(104),dp(104)));
+    gap(drawer,15);add(drawer,text("✦  ТАРО АТЛАС",21,GOLD,true));gap(drawer,4);
+    add(drawer,text("Личная библиотека и творческая студия",12,MUTED,false));
+    gap(drawer,17);
+    drawerItem("⌂  Главная",()->showDashboard());
+    drawerItem("✦  Все колоды",()->showHome());
+    drawerItem("☾  Расклады",()->showSpreads());
+    drawerItem("★  Избранное",()->showFavorites());
+    drawerItem("✧  Карта дня",()->random());
+    drawerItem("✎  Дневник раскладов",()->showJournal());
+    drawerItem("◇  Словарь Таро",()->showGlossary());
+    drawerItem("▣  Таро-студия",()->showStudio());
+    drawerItem("⚙  Настройки и копии",()->showSettings());
+    gap(drawer,18);
+    add(drawer,text("Бесплатно • без регистрации и платежей",12,MUTED,false));
+  }
+  void closeDrawer(){
+    if(drawer==null)return;
+    shell.removeView((View)drawer.getParent());shell.removeView(scrim);
+    drawer=null;scrim=null;
+  }
+  void drawerItem(String label,Runnable action){
+    TextView item=text(label,16,TEXT,false);pad(item,15,8,15,8);
+    item.setBackground(shape(0xff2d2738,0xff504457,12));add(drawer,item);gap(drawer,7);
+    item.setOnClickListener(v->{closeDrawer();action.run();});
+  }
+  void showDashboard(){
+    section="dashboard";init("Добро пожаловать","Мистическая мастерская, созданная для вдохновения");
+    LinearLayout hero=tile();
+    ImageView image=new ImageView(this);image.setImageResource(com.tarotatlas.app.R.drawable.priestess_icon);
+    image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+    hero.addView(image,new LinearLayout.LayoutParams(-1,dp(200)));
+    gap(hero,15);add(hero,text("Верховная Жрица",23,GOLD,true));
+    gap(hero,6);add(hero,text("Интуиция • знания • сокровенные смыслы",13,MUTED,false));
+    gap(hero,11);add(hero,action("✧  Открыть карту дня",()->random()));
+    add(body,hero);gap(body,12);
+    LinearLayout counts=tile();add(counts,text("Ваша библиотека",19,GOLD,true));
+    gap(counts,8);add(counts,text(allDecks().size()+" колод в каталоге • 78 базовых арканов",15,TEXT,true));
+    add(counts,text(favorites.size()+" в избранном • "+photos.size()+" пользовательских фото",12,MUTED,false));add(body,counts);gap(body,12);
+    LinearLayout quick=tile();add(quick,text("Быстрый доступ",19,GOLD,true));gap(quick,10);
+    add(quick,action("✦  Просмотреть колоды",()->showHome()));gap(quick,8);
+    add(quick,action("☾  Сделать расклад",()->showSpreads()));gap(quick,8);
+    add(quick,action("✎  Записать в дневник",()->newJournalEntry()));gap(quick,8);
+    add(quick,action("▣  Создать сторис",()->showStudio()));add(body,quick);
+    gap(body,12);add(body,text("Верховная Жрица напоминает: иногда лучший ответ приходит в тишине.",14,MUTED,false));
+  }
+  void showSpreads(){
+    section="spreads";init("Расклады","Выберите схему и исследуйте значения карт");
+    LinearLayout intro=tile();add(intro,text("☾  Ваша практика",19,GOLD,true));
+    gap(intro,7);add(intro,text("Карты выбираются случайно. Это инструмент для размышления, а не достоверное предсказание.",13,MUTED,false));
+    gap(intro,10);add(intro,action("✧  Одна карта",()->deal(1)));
+    gap(intro,8);add(intro,action("☾  Три карты: прошлое, настоящее, перспектива",()->deal(3)));
+    gap(intro,8);add(intro,action("✦  Пять карт: глубокий расклад",()->deal(5)));
+    add(body,intro);gap(body,12);
+    if(!activeSpread.isEmpty())drawSpread();
+  }
+  void deal(int count){
+    activeSpread.clear();ArrayList<String> pool=cards();Collections.shuffle(pool);
+    for(int i=0;i<count;i++)activeSpread.add(pool.get(i));
+    showSpreads();
+  }
+  void drawSpread(){
+    LinearLayout result=tile();add(result,text("Ваш расклад",21,GOLD,true));gap(result,10);
+    String[] three={"Прошлое","Настоящее","Возможная перспектива"};
+    String[] five={"Ситуация","Что помогает","Что мешает","На что обратить внимание","Возможное направление"};
+    int k=0;
+    for(String c:activeSpread){
+      final String cardName=c;
+      String label=activeSpread.size()==3?three[k]:activeSpread.size()==5?five[k]:"Карта дня";
+      add(result,text((k+1)+". "+label,12,MUTED,true));gap(result,4);
+      add(result,text("✦  "+c,19,GOLD,true));gap(result,5);
+      add(result,text(meaningFor(c),14,TEXT,false));gap(result,10);
+      add(result,action("Посмотреть карту",()->{selected=cardName;showCard();}));gap(result,13);
+      k++;
+    }
+    add(result,action("✎  Сохранить расклад в дневник",()->saveSpread()));
+    add(body,result);
+  }
+  String meaningFor(String c){
+    String old=selected;selected=c;String m=meaning();selected=old;return m;
+  }
+  JSONArray journal(){
+    try{return new JSONArray(prefs.getString("journal","[]"));}
+    catch(Exception e){return new JSONArray();}
+  }
+  void saveSpread(){
+    StringBuilder b=new StringBuilder();
+    for(int i=0;i<activeSpread.size();i++)b.append(i+1).append(". ").append(activeSpread.get(i)).append(": ").append(meaningFor(activeSpread.get(i))).append("\n\n");
+    addJournal("Расклад на "+activeSpread.size()+" карт",b.toString());
+  }
+  void addJournal(String title,String content){
+    try{
+      JSONArray a=journal();JSONObject e=new JSONObject();
+      e.put("title",title);e.put("body",content);
+      e.put("date",new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm",Locale.getDefault()).format(new Date()));
+      a.put(e);prefs.edit().putString("journal",a.toString()).apply();
+      showJournal();Toast.makeText(this,"Записано в дневник",Toast.LENGTH_SHORT).show();
+    }catch(Exception e){Toast.makeText(this,"Ошибка записи",Toast.LENGTH_SHORT).show();}
+  }
+  void newJournalEntry(){
+    LinearLayout input=column();pad(input,8,18,8,18);
+    EditText title=new EditText(this);title.setHint("Тема или вопрос");add(input,title);
+    EditText details=new EditText(this);details.setHint("Мысли, трактовки, наблюдения");details.setMinLines(5);add(input,details);
+    new AlertDialog.Builder(this).setTitle("Новая запись").setView(input).setNegativeButton("Отмена",null)
+    .setPositiveButton("Сохранить",(d,w)->addJournal(title.getText().toString(),details.getText().toString())).show();
+  }
+  void showJournal(){
+    section="journal";init("Дневник","Собственные наблюдения, вопросы и расклады");
+    add(body,action("＋  Новая запись",()->newJournalEntry()));gap(body,12);
+    JSONArray a=journal();
+    if(a.length()==0)add(body,text("Пока записей нет. Добавьте первую мысль или сохраните расклад.",14,MUTED,false));
+    for(int i=a.length()-1;i>=0;i--){
+      JSONObject e=a.optJSONObject(i);if(e==null)continue;final int at=i;
+      LinearLayout entry=tile();add(entry,text(e.optString("date"),12,GOLD,false));gap(entry,4);
+      add(entry,text(e.optString("title","Без названия"),17,TEXT,true));gap(entry,8);
+      String raw=e.optString("body");add(entry,text(raw.length()>240?raw.substring(0,240)+"…":raw,13,MUTED,false));gap(entry,9);
+      add(entry,action("Открыть запись",()->openJournal(at)));add(body,entry);gap(body,9);
+    }
+  }
+  void openJournal(int index){
+    JSONObject e=journal().optJSONObject(index);if(e==null)return;
+    section="journal-detail";init(e.optString("title"),e.optString("date"));add(body,action("‹  К дневнику",()->showJournal()));gap(body,12);
+    LinearLayout entry=tile();add(entry,text(e.optString("body"),15,TEXT,false));add(body,entry);
+    gap(body,12);add(body,action("Удалить запись",()->new AlertDialog.Builder(this)
+      .setTitle("Удалить запись?").setNegativeButton("Отмена",null).setPositiveButton("Удалить",(d,w)->{
+        JSONArray a=journal(),b=new JSONArray();for(int i=0;i<a.length();i++)if(i!=index)b.put(a.opt(i));
+        prefs.edit().putString("journal",b.toString()).apply();showJournal();
+      }).show()));
+  }
+  void showGlossary(){
+    section="glossary";init("Словарь Таро","Понятные объяснения терминов");
+    String[][] terms={
+      {"Старшие арканы","22 карты, отражающие универсальные жизненные темы, повороты и архетипы."},
+      {"Младшие арканы","56 карт четырёх мастей, связанные с повседневными переживаниями и действиями."},
+      {"Жезлы","Символика энергии, идей, творчества и инициативы."},
+      {"Кубки","Чувства, близость, взаимоотношения и интуиция."},
+      {"Мечи","Мышление, решения, общение и конфликты."},
+      {"Пентакли","Практические дела, ресурсы, здоровье и материальная устойчивость."},
+      {"Прямое положение","Один из традиционных способов прочтения символики карты."},
+      {"Перевёрнутое положение","Вариант прочтения, часто связанный с блокировкой или переизбытком значения."},
+      {"Сигнификатор","Карта, используемая как условное обозначение человека или темы расклада."},
+      {"Расклад","Схема позиций карт, задающая вопросы для интерпретации."},
+      {"Интуитивное чтение","Личная трактовка символов с учётом опыта, контекста и ассоциаций."}
+    };
+    for(String[] t:terms){LinearLayout item=tile();add(item,text(t[0],18,GOLD,true));gap(item,5);add(item,text(t[1],14,TEXT,false));add(body,item);gap(body,9);}
+  }
+  void showSettings(){
+    section="settings";init("Настройки и данные","Полный контроль над личной коллекцией");
+    LinearLayout info=tile();add(info,text("Ваши данные",20,GOLD,true));gap(info,9);
+    add(info,text("Колоды: "+allDecks().size()+"\nИзбранное: "+favorites.size()+"\nСнимки карт: "+photos.size()+"\nЗаписи дневника: "+journal().length(),15,TEXT,false));
+    gap(info,13);add(info,text("Всё хранится на телефоне. Нет аккаунтов, рекламы и подписки.",13,MUTED,false));add(body,info);gap(body,12);
+    LinearLayout backup=tile();add(backup,text("Резервная копия",19,GOLD,true));gap(backup,7);
+    add(backup,text("Экспортирует колоды, тексты, избранное и дневник в JSON. Сами фотографии не копируются: храните их отдельно.",12,MUTED,false));gap(backup,12);
+    add(backup,action("↓  Сохранить резервную копию",()->startBackup()));gap(backup,8);
+    add(backup,action("↑  Восстановить из копии",()->startRestore()));add(body,backup);gap(body,12);
+    add(body,text("Версия 0.3 · TAROT ATLAS\nРабочая персональная библиотека с творческой студией.",12,MUTED,false));
+  }
+  void startBackup(){
+    Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/json");
+    i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,"tarot-atlas-backup.json");
+    startActivityForResult(i,88);
+  }
+  void startRestore(){
+    Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("application/json");
+    i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,89);
+  }
+  String backupJson() throws Exception{
+    JSONObject b=new JSONObject();b.put("format","tarot-atlas-v1");b.put("notes",new JSONObject(prefs.getString("notes","{}")));
+    b.put("favorites",new JSONArray(prefs.getString("fav","[]")));b.put("decks",new JSONArray(prefs.getString("decks","[]")));
+    b.put("journal",journal());return b.toString(2);
+  }
+  void handleBackup(int type,Uri uri){
+    try{
+      if(type==88){
+        try(OutputStream o=getContentResolver().openOutputStream(uri)){
+          o.write(backupJson().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+        Toast.makeText(this,"Резервная копия сохранена",Toast.LENGTH_LONG).show();
+      }else{
+        ByteArrayOutputStream out=new ByteArrayOutputStream();
+        try(InputStream in=getContentResolver().openInputStream(uri)){
+          byte[] buf=new byte[8192];int n,total=0;
+          while((n=in.read(buf))!=-1){total+=n;if(total>3000000)throw new IOException("Слишком большой файл");out.write(buf,0,n);}
+        }
+        JSONObject b=new JSONObject(out.toString("UTF-8"));
+        if(!"tarot-atlas-v1".equals(b.optString("format")))throw new IOException("Неизвестный формат копии");
+        prefs.edit().putString("notes",b.getJSONObject("notes").toString())
+          .putString("fav",b.getJSONArray("favorites").toString()).putString("decks",b.getJSONArray("decks").toString())
+          .putString("journal",b.getJSONArray("journal").toString()).apply();
+        favorites.clear();notes.clear();ownDecks.clear();restore();showSettings();
+        Toast.makeText(this,"Данные восстановлены",Toast.LENGTH_LONG).show();
+      }
+    }catch(Exception e){
+      new AlertDialog.Builder(this).setTitle("Ошибка работы с копией").setMessage(e.getMessage()).setPositiveButton("OK",null).show();
+    }
+  }
   ArrayList<String> allDecks(){ArrayList<String> d=new ArrayList<>(Arrays.asList(DECKS));d.addAll(ownDecks);return d;}
   String deckDescription(String d){if(d.equals(DECKS[0]))return "Классическая символика • 1909 • значения 78 арканов";if(d.equals(DECKS[1]))return "Французская традиция • историческая колода";if(ownDecks.contains(d))return "Личная колода • ваши изображения и заметки";return "Справочная запись • изображения добавляются владельцем";}
   String key(){return deck+"|"+selected;}
@@ -80,7 +318,7 @@ public class MainActivity extends Activity {
   void addDeck(){EditText input=new EditText(this);input.setHint("Название личной колоды");new AlertDialog.Builder(this).setTitle("Новая колода").setView(input).setNegativeButton("Отмена",null).setPositiveButton("Добавить",(d,w)->{String n=input.getText().toString().trim();if(!n.isEmpty()&&!allDecks().contains(n)){ownDecks.add(n);store();showHome();}}).show();}
   void showDeck(){section="cards";init(deck,deckDescription(deck));add(body,action("‹  Все колоды",()->showHome()));gap(body,12);EditText search=new EditText(this);search.setSingleLine(true);search.setHint("Искать карту или аркан");search.setHintTextColor(MUTED);search.setTextColor(TEXT);search.setBackground(shape(0xff262235,0xff675546,12));pad(search,8,12,8,12);add(body,search);gap(body,9);LinearLayout list=column();add(body,list);search.addTextChangedListener(watch(()->renderCards(list,search.getText().toString(),false)));renderCards(list,"",false);}
   void renderCards(LinearLayout list,String term,boolean onlyFav){list.removeAllViews();int i=0;for(String c:cards()){String ck=deck+"|"+c;if(onlyFav&&!favorites.contains(ck))continue;if(!c.toLowerCase(Locale.ROOT).contains(term.toLowerCase(Locale.ROOT)))continue;final String name=c;LinearLayout t=tile();LinearLayout h=row();TextView icon=text(i<22?"✦":"✧",26,GOLD,true);h.addView(icon,new LinearLayout.LayoutParams(dp(42),-2));LinearLayout txt=column();h.addView(txt,new LinearLayout.LayoutParams(0,-2,1));add(txt,text(c,17,TEXT,true));add(txt,text(i<22?"Старший аркан":"Младший аркан",12,MUTED,false));TextView fav=text(favorites.contains(ck)?"★":"☆",22,GOLD,false);pad(fav,3,7,3,7);h.addView(fav);fav.setOnClickListener(v->{if(favorites.contains(ck))favorites.remove(ck);else favorites.add(ck);store();fav.setText(favorites.contains(ck)?"★":"☆");});add(t,h);add(list,t);gap(list,8);t.setOnClickListener(v->{selected=name;showCard();});i++;}if(list.getChildCount()==0)add(list,text("Ничего не найдено",16,MUTED,false));}
-  void showFavorites(){section="favorites";init("Избранное","Быстрый доступ к важным картам");LinearLayout list=column();add(body,list);for(String d:allDecks()){deck=d;renderFavoriteDeck(list,d);}if(list.getChildCount()==0)add(list,text("Пока нет избранных карт. Нажмите ☆ рядом с картой.",15,MUTED,false));}
+  void showFavorites(){section="favorites";init("Избранное","Быстрый доступ к важным картам");LinearLayout list=column();add(body,list);for(String d:allDecks()){renderFavoriteDeck(list,d);}if(list.getChildCount()==0)add(list,text("Пока нет избранных карт. Нажмите ☆ рядом с картой.",15,MUTED,false));}
   void renderFavoriteDeck(LinearLayout list,String d){for(String c:cards()){if(!favorites.contains(d+"|"+c))continue;LinearLayout t=tile();add(t,text(c,17,GOLD,true));add(t,text(d,12,MUTED,false));add(list,t);gap(list,7);final String dn=d,cn=c;t.setOnClickListener(v->{deck=dn;selected=cn;showCard();});}}
   void random(){ArrayList<String> all=cards();selected=all.get(new Random().nextInt(all.size()));if(deck==null||deck.isEmpty())deck=DECKS[0];showCard();}
   int majorIndex(){return Arrays.asList(MAJ).indexOf(selected);}
@@ -90,12 +328,12 @@ public class MainActivity extends Activity {
   void showCard(){section="card";init(selected,deck);add(body,action("‹  К колоде",()->showDeck()));gap(body,12);LinearLayout art=column();art.setGravity(Gravity.CENTER);art.setBackground(shape(0xff292135,GOLD,22));pad(art,24,16,24,16);ImageView img=new ImageView(this);img.setAdjustViewBounds(true);img.setScaleType(ImageView.ScaleType.FIT_CENTER);String uri=photos.get(key());if(uri!=null){try{img.setImageURI(Uri.parse(uri));art.addView(img,new LinearLayout.LayoutParams(-1,dp(300)));}catch(Exception e){add(art,text("✦",80,GOLD,true));}}else{add(art,text("☾ ✦ ☼",38,GOLD,true));gap(art,24);add(art,text(selected,25,TEXT,true));gap(art,12);add(art,text("Добавьте фото этой карты",13,MUTED,false));gap(art,36);}add(body,art);gap(body,10);LinearLayout tools=row();TextView photo=action("＋ Фото",()->pickPhoto());TextView fav=action(favorites.contains(key())?"★ В избранном":"☆ Избранное",()->{if(!favorites.add(key()))favorites.remove(key());store();showCard();});tools.addView(photo,new LinearLayout.LayoutParams(0,-2,1));tools.addView(fav,new LinearLayout.LayoutParams(0,-2,1));add(body,tools);gap(body,12);LinearLayout desc=tile();add(desc,text("Ключевые слова",13,GOLD,true));gap(desc,5);add(desc,text(keywords(),15,TEXT,false));gap(desc,15);add(desc,text("Прямое положение",16,GOLD,true));gap(desc,6);add(desc,text(meaning(),15,TEXT,false));gap(desc,15);add(desc,text("Перевёрнутое положение",16,GOLD,true));gap(desc,6);add(desc,text(reversed(),15,TEXT,false));gap(desc,15);add(desc,text("Авторская трактовка",16,GOLD,true));gap(desc,6);add(desc,text(notes.getOrDefault(key(),"Пока нет личных заметок"),15,TEXT,false));gap(desc,12);add(desc,action("✎  Редактировать заметку",()->editNote()));add(body,desc);gap(body,10);add(body,action("✦  Создать сторис с этой картой",()->showStudio()));}
   void editNote(){EditText e=new EditText(this);e.setText(notes.getOrDefault(key(),""));e.setMinLines(4);new AlertDialog.Builder(this).setTitle("Личная трактовка").setView(e).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",(d,w)->{notes.put(key(),e.getText().toString());store();showCard();}).show();}
   void pickPhoto(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("image/*");i.addCategory(Intent.CATEGORY_OPENABLE);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(i,41);}
-  @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==41&&result==RESULT_OK&&data!=null&&data.getData()!=null){Uri uri=data.getData();try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}photos.put(key(),uri.toString());store();showCard();}}
+  @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(result!=RESULT_OK||data==null||data.getData()==null)return; if(request==88||request==89){handleBackup(request,data.getData());return;} if(request==41){Uri uri=data.getData();try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}photos.put(key(),uri.toString());store();showCard();}}
   EditText studioText;int theme=0;
   void showStudio(){section="studio";init("Таро-студия","Готовые сторис для WhatsApp, Instagram и статусов");add(body,action("‹  Назад к карте",()->showCard()));gap(body,12);LinearLayout card=tile();add(card,text("9:16 • 1080 × 1920",13,GOLD,true));gap(card,8);add(card,text("✦  "+selected,24,TEXT,true));gap(card,9);add(card,text(meaning(),15,MUTED,false));gap(card,8);add(card,text("Оригинальное оформление, ваше фото и текст",12,GOLD,false));add(body,card);gap(body,12);add(body,text("Текст публикации (можно изменить)",15,GOLD,true));studioText=new EditText(this);studioText.setText(notes.getOrDefault(key(),"Карта дня: "+selected+"\n\n"+meaning()+"\n\nВопрос для размышления: что эта карта подсказывает мне сегодня?"));studioText.setMinLines(6);studioText.setTextColor(TEXT);studioText.setHintTextColor(MUTED);studioText.setBackground(shape(PANEL,0xff665341,15));pad(studioText,12,14,12,14);add(body,studioText);gap(body,12);add(body,action("◐  Изменить стиль: "+(theme==0?"Тёмное золото":"Ночная слива"),()->{theme=(theme+1)%2;showStudio();}));gap(body,9);add(body,action("↓  Сохранить сторис в галерею",()->exportStory(false)));gap(body,9);add(body,action("↗  Поделиться сторис",()->exportStory(true)));gap(body,10);add(body,text("Для публикации используйте собственные фото или изображения с подходящими правами. Материалы не отправляются на сервер.",12,MUTED,false));}
   Bitmap storyBitmap(){int W=1080,H=1920;Bitmap bmp=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(bmp);Paint p=new Paint(3);p.setColor(theme==0?0xff11101d:0xff2b172d);c.drawRect(0,0,W,H,p);p.setColor(GOLD);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5);c.drawRoundRect(55,55,1025,1865,36,36,p);c.drawRoundRect(78,78,1002,1842,30,30,p);p.setStyle(Paint.Style.FILL);drawCenter(c,"✦  T A R O T   A T L A S  ✦",95,45,GOLD,true);int start=190;String uri=photos.get(key());if(uri!=null){try{InputStream is=getContentResolver().openInputStream(Uri.parse(uri));Bitmap im=BitmapFactory.decodeStream(is);is.close();if(im!=null){Rect src=new Rect(0,0,im.getWidth(),im.getHeight());Rect dst=new Rect(175,190,905,1130);c.drawBitmap(im,src,dst,p);}}catch(Exception ignored){}}else{p.setColor(0xff33283e);c.drawRoundRect(175,190,905,1130,30,30,p);drawCenter(c,"✦",620,180,GOLD,true);drawCenter(c,"☾   ☼",820,95,GOLD,true);}drawCenter(c,selected,1230,58,GOLD,true);String content=studioText!=null?studioText.getText().toString():meaning();drawWrapped(c,content,145,1330,800,37,48,TEXT,9);drawCenter(c,"✦  Сохраняй свой свет  ✦",1788,31,GOLD,false);return bmp;}
   void drawCenter(Canvas c,String s,int y,int size,int color,boolean bold){Paint p=new Paint(3);p.setColor(color);p.setTextSize(size);p.setTextAlign(Paint.Align.CENTER);if(bold)p.setTypeface(Typeface.create("serif",Typeface.BOLD));c.drawText(s,540,y,p);}
   void drawWrapped(Canvas c,String s,int x,int y,int max,int size,int line,int color,int maxLines){Paint p=new Paint(3);p.setColor(color);p.setTypeface(Typeface.create("serif",0));p.setTextSize(size);int cy=y,lines=0;for(String para:s.split("\n",-1)){String current="";for(String word:para.split(" ")){String next=current.isEmpty()?word:current+" "+word;if(p.measureText(next)>max&&!current.isEmpty()){c.drawText(current,x,cy,p);cy+=line;lines++;if(lines>=maxLines)return;current=word;}else current=next;}c.drawText(current,x,cy,p);cy+=line;lines++;if(lines>=maxLines)return;}}
   void exportStory(boolean share){try{Bitmap bmp=storyBitmap();String name="tarot_atlas_"+System.currentTimeMillis()+".png";android.content.ContentValues values=new android.content.ContentValues();values.put(MediaStore.Images.Media.DISPLAY_NAME,name);values.put(MediaStore.Images.Media.MIME_TYPE,"image/png");values.put(MediaStore.Images.Media.RELATIVE_PATH,"Pictures/TarotAtlas");Uri uri=getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values);if(uri==null)throw new IOException("MediaStore");try(OutputStream out=getContentResolver().openOutputStream(uri)){if(!bmp.compress(Bitmap.CompressFormat.PNG,95,out))throw new IOException("PNG");}bmp.recycle();if(share){Intent s=new Intent(Intent.ACTION_SEND);s.setType("image/png");s.putExtra(Intent.EXTRA_STREAM,uri);s.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(Intent.createChooser(s,"Поделиться картой"));}else Toast.makeText(this,"Сохранено в Pictures/TarotAtlas",Toast.LENGTH_LONG).show();}catch(Exception e){new AlertDialog.Builder(this).setMessage("Не удалось сохранить: "+e.getMessage()).setPositiveButton("OK",null).show();}}
-  @Override public void onBackPressed(){if(section.equals("studio"))showCard();else if(section.equals("card"))showDeck();else showHome();}
+  @Override public void onBackPressed(){if(drawer!=null){closeDrawer();return;}if(section.equals("studio"))showCard();else if(section.equals("card"))showDeck();else if(section.equals("journal-detail"))showJournal();else if(section.equals("cards"))showHome();else showDashboard();}
 }
