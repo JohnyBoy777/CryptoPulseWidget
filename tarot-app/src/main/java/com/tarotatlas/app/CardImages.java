@@ -15,6 +15,7 @@ import java.security.MessageDigest;
 
 public class CardImages {
   private static final Map<String,String> RWS = new HashMap<>();
+  private static final Map<String,String> MARSEILLE = new HashMap<>();
   private static final ExecutorService POOL = Executors.newFixedThreadPool(3);
   private static final Handler UI = new Handler(Looper.getMainLooper());
   static {
@@ -96,22 +97,100 @@ public class CardImages {
     RWS.put("Рыцарь Жезлов", "https://upload.wikimedia.org/wikipedia/commons/1/16/Wands12.jpg");
     RWS.put("Королева Жезлов", "https://upload.wikimedia.org/wikipedia/commons/0/0d/Wands13.jpg");
     RWS.put("Король Жезлов", "https://upload.wikimedia.org/wikipedia/commons/c/ce/Wands14.jpg");
+     MARSEILLE.put("Шут", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/00_Le_Mat.png");
+    MARSEILLE.put("Маг", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/01_Le_Bateleur.png");
+    MARSEILLE.put("Верховная Жрица", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/02_La_Papesse.png");
+    MARSEILLE.put("Императрица", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/03_L_Imperatrice.png");
+    MARSEILLE.put("Император", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/04_L_Empereur.png");
+    MARSEILLE.put("Иерофант", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/05_Le_Pape.png");
+    MARSEILLE.put("Влюблённые", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/06_L_Amoureux.png");
+    MARSEILLE.put("Колесница", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/07_Le_Chariot.png");
+    MARSEILLE.put("Справедливость", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/08_La_Justice.png");
+    MARSEILLE.put("Отшельник", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/09_L_Ermite.png");
+    MARSEILLE.put("Колесо Фортуны", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/10_La_Roue_de_Fortune.png");
+    MARSEILLE.put("Сила", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/11_La_Force.png");
+    MARSEILLE.put("Повешенный", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/12_Le_Pendu.png");
+    MARSEILLE.put("Смерть", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/13_La_Mort.png");
+    MARSEILLE.put("Умеренность", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/14_Temperance.png");
+    MARSEILLE.put("Дьявол", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/15_Le_Diable.png");
+    MARSEILLE.put("Башня", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/16_La_Maison_Dieu.png");
+    MARSEILLE.put("Звезда", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/17_L_Etoile.png");
+    MARSEILLE.put("Луна", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/18_La_Lune.png");
+    MARSEILLE.put("Солнце", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/19_Le_Soleil.png");
+    MARSEILLE.put("Суд", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/20_Le_Jugement.png");
+    MARSEILLE.put("Мир", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/21_Le_Monde.png");
+    MARSEILLE.put("Туз Кубков", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Cups01.png");
+    MARSEILLE.put("Двойка Кубков", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Cups02.png");
+    MARSEILLE.put("Тройка Кубков", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Cups03.png");
+    MARSEILLE.put("Четвёрка Кубков", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Cups04.png");
+    MARSEILLE.put("Пятёрка Кубков", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Cups05.png");
+    MARSEILLE.put("Шестёрка Кубков", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Cups06.png");
+    MARSEILLE.put("Семёрка Кубков", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Cups07.png");
+    MARSEILLE.put("Восьмёрка Кубков", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Cups08.png");
+    MARSEILLE.put("Девятка Кубков", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Cups09.png");
+    MARSEILLE.put("Десятка Кубков", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Cups10.png");
+    MARSEILLE.put("Паж Кубков", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Cups11.png");
+    MARSEILLE.put("Рыцарь Кубков", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Cups12.png");
+    MARSEILLE.put("Королева Кубков", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Cups13.png");
+    MARSEILLE.put("Король Кубков", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Cups14.png");
+    MARSEILLE.put("Туз Пентаклей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Pents01.png");
+    MARSEILLE.put("Двойка Пентаклей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Pents02.png");
+    MARSEILLE.put("Тройка Пентаклей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Pents03.png");
+    MARSEILLE.put("Четвёрка Пентаклей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Pents04.png");
+    MARSEILLE.put("Пятёрка Пентаклей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Pents05.png");
+    MARSEILLE.put("Шестёрка Пентаклей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Pents06.png");
+    MARSEILLE.put("Семёрка Пентаклей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Pents07.png");
+    MARSEILLE.put("Восьмёрка Пентаклей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Pents08.png");
+    MARSEILLE.put("Девятка Пентаклей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Pents09.png");
+    MARSEILLE.put("Десятка Пентаклей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Pents10.png");
+    MARSEILLE.put("Паж Пентаклей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Pents11.png");
+    MARSEILLE.put("Рыцарь Пентаклей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Pents12.png");
+    MARSEILLE.put("Королева Пентаклей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Pents13.png");
+    MARSEILLE.put("Король Пентаклей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Pents14.png");
+    MARSEILLE.put("Туз Мечей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Swords01.png");
+    MARSEILLE.put("Двойка Мечей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Swords02.png");
+    MARSEILLE.put("Тройка Мечей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Swords03.png");
+    MARSEILLE.put("Четвёрка Мечей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Swords04.png");
+    MARSEILLE.put("Пятёрка Мечей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Swords05.png");
+    MARSEILLE.put("Шестёрка Мечей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Swords06.png");
+    MARSEILLE.put("Семёрка Мечей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Swords07.png");
+    MARSEILLE.put("Восьмёрка Мечей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Swords08.png");
+    MARSEILLE.put("Девятка Мечей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Swords09.png");
+    MARSEILLE.put("Десятка Мечей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Swords10.png");
+    MARSEILLE.put("Паж Мечей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Swords11.png");
+    MARSEILLE.put("Рыцарь Мечей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Swords12.png");
+    MARSEILLE.put("Королева Мечей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Swords13.png");
+    MARSEILLE.put("Король Мечей", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Swords14.png");
+    MARSEILLE.put("Туз Жезлов", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Wands01.png");
+    MARSEILLE.put("Двойка Жезлов", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Wands02.png");
+    MARSEILLE.put("Тройка Жезлов", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Wands03.png");
+    MARSEILLE.put("Четвёрка Жезлов", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Wands04.png");
+    MARSEILLE.put("Пятёрка Жезлов", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Wands05.png");
+    MARSEILLE.put("Шестёрка Жезлов", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Wands06.png");
+    MARSEILLE.put("Семёрка Жезлов", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Wands07.png");
+    MARSEILLE.put("Восьмёрка Жезлов", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Wands08.png");
+    MARSEILLE.put("Девятка Жезлов", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Wands09.png");
+    MARSEILLE.put("Десятка Жезлов", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Wands10.png");
+    MARSEILLE.put("Паж Жезлов", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Wands11.png");
+    MARSEILLE.put("Рыцарь Жезлов", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Wands12.png");
+    MARSEILLE.put("Королева Жезлов", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Wands13.png");
+    MARSEILLE.put("Король Жезлов", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Wands14.png");
   }
-  public static int available(){return RWS.size();}
+  public static int available(){return RWS.size()+MARSEILLE.size();}
   public static Bitmap cached(Context context,String deck,String card){
     if(!has(deck,card))return null;
-    File target=new File(new File(context.getCacheDir(),"rws-images"),safe(card)+".jpg");
+    File target=new File(new File(context.getCacheDir(),"rws-images"),safe(deck+"|"+card)+".jpg");
     if(!target.exists())return null;
     return BitmapFactory.decodeFile(target.getAbsolutePath());
   }
   public static boolean has(String deck,String card){
-    return "Райдер — Уэйт — Смит".equals(deck) && RWS.containsKey(card);
+    return ("Райдер — Уэйт — Смит".equals(deck) && RWS.containsKey(card)) || ("Марсельское Таро".equals(deck) && MARSEILLE.containsKey(card));
   }
   public static void load(Context context,String deck,String card,ImageView image){
-    String url=has(deck,card)?RWS.get(card):null;
+    String url="Райдер — Уэйт — Смит".equals(deck)?RWS.get(card):"Марсельское Таро".equals(deck)?MARSEILLE.get(card):null;
     if(url==null)return;
     image.setTag(url);
-    File target=new File(new File(context.getCacheDir(),"rws-images"),safe(card)+".jpg");
+    File target=new File(new File(context.getCacheDir(),"rws-images"),safe(deck+"|"+card)+".jpg");
     Runnable apply=()->{ Bitmap bm=BitmapFactory.decodeFile(target.getAbsolutePath());if(bm!=null&&url.equals(image.getTag()))image.setImageBitmap(bm);};
     if(target.isFile()&&target.length()>1024){POOL.submit(()->UI.post(apply));return;}
     POOL.submit(()->{
