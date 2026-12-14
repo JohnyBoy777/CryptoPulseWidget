@@ -228,7 +228,7 @@ public class CardImages {
     Bitmap bm=MEMORY.get(key);
     if(bm!=null)return bm;
     File target=file(ctx,deck,card);
-    if(!target.isFile())return null;
+    if(!target.isFile())return bundledThumb(ctx,key);
     return scaled(target,1100);
   }
   private static Bitmap scaled(File f,int size){
@@ -240,7 +240,12 @@ public class CardImages {
       return BitmapFactory.decodeFile(f.getAbsolutePath(),options);
     }catch(Exception e){return null;}
   }
-  private static String assetName(String deck){
+  private static Bitmap bundledThumb(Context ctx,String key){
+    try(InputStream in=ctx.getAssets().open("thumbs/"+safe(key)+".webp")){
+      return BitmapFactory.decodeStream(in);
+    }catch(Exception ignored){return null;}
+  }
+    private static String assetName(String deck){
     switch(deck){
       case "Райдер — Уэйт — Смит":return "rws";
       case "Марсельское Таро":return "marseille";
@@ -270,6 +275,8 @@ public class CardImages {
     String key=deck+"|"+card;image.setTag(key);
     Bitmap memory=MEMORY.get(key);
     if(memory!=null){image.setImageBitmap(memory);return;}
+    Bitmap preview=bundledThumb(ctx,key);
+    if(preview!=null)image.setImageBitmap(preview);
     POOL.submit(()->{
       File target=file(ctx,deck,card);
       if(!target.exists()||target.length()<1024){
