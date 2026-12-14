@@ -44,10 +44,10 @@ rws_source=pathlib.Path("tarot-app/src/main/java/com/tarotatlas/app/CardImages.j
 other_source=pathlib.Path("tarot-app/src/main/java/com/tarotatlas/app/DeckLibrary.java").read_text(encoding="utf-8")
 records=[]
 for deck,tag in (("Райдер — Уэйт — Смит","RWS"),("Марсельское Таро","MARSEILLE")):
-    rows=re.findall(tag+r'\\.put\\("([^"]+)",\\s*"([^"]+)"\\)',rws_source)
+    rows=re.findall(tag+r'\.put\("([^"]+)",\s*"([^"]+)"\)',rws_source)
     records += [(deck,name,url) for name,url in rows[:12]]
-for block,deck in re.findall(r'\\{LinkedHashMap<String,String> cards=new LinkedHashMap<>\\(\\);(.*?)CATALOG.put\\("([^"]+)",cards\\);\\}',other_source,re.S):
-    rows=re.findall(r'cards.put\\("([^"]+)","([^"]+)"\\)',block)
+for block,deck in re.findall(r'\{LinkedHashMap<String,String> cards=new LinkedHashMap<>\(\);(.*?)CATALOG.put\("([^"]+)",cards\);\}',other_source,re.S):
+    rows=re.findall(r'cards.put\("([^"]+)","([^"]+)"\)',block)
     records += [(deck,name,url) for name,url in rows[:12]]
 def java_hash(value):
     h=0
