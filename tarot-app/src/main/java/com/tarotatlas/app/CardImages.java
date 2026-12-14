@@ -14,8 +14,8 @@ import java.util.concurrent.*;
 import java.security.MessageDigest;
 
 public class CardImages {
-  private static final Map<String,String> RWS = new HashMap<>();
-  private static final Map<String,String> MARSEILLE = new HashMap<>();
+  private static final Map<String,String> RWS = new LinkedHashMap<>();
+  private static final Map<String,String> MARSEILLE = new LinkedHashMap<>();
   private static final ExecutorService POOL = Executors.newFixedThreadPool(5);
   private static final Handler UI = new Handler(Looper.getMainLooper());
   static {
