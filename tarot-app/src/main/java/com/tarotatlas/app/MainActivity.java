@@ -127,6 +127,7 @@ public class MainActivity extends Activity {
     drawerItem("◇  Словарь Таро",()->showGlossary());
     drawerItem("▣  Таро-студия",()->showStudio());
     drawerItem("⚙  Настройки и копии",()->showSettings());
+    drawerItem("ⓘ  Источники изображений",()->showCredits());
     gap(drawer,18);
     add(drawer,text("Бесплатно • без регистрации и платежей",12,MUTED,false));
   }
@@ -269,7 +270,21 @@ public class MainActivity extends Activity {
     add(backup,text("Экспортирует колоды, тексты, избранное и дневник в JSON. Сами фотографии не копируются: храните их отдельно.",12,MUTED,false));gap(backup,12);
     add(backup,action("↓  Сохранить резервную копию",()->startBackup()));gap(backup,8);
     add(backup,action("↑  Восстановить из копии",()->startRestore()));add(body,backup);gap(body,12);
-    add(body,text("Версия 0.3 · TAROT ATLAS\nРабочая персональная библиотека с творческой студией.",12,MUTED,false));
+    add(body,text("Версия 0.6 · TAROT ATLAS\n9 иллюстрированных колод + личные фото + творческая студия.",12,MUTED,false));
+  }
+  void showCredits(){
+    section="credits";init("Источники иллюстраций","Происхождение изображений и условия использования");
+    LinearLayout notice=tile();
+    add(notice,text("Архивные изображения",19,GOLD,true));gap(notice,7);
+    add(notice,text("Райдер — Уэйт — Смит, Марсельское Таро, Сола Буска, Вьевиль, Висконти — Сфорца, Освальд Вирт, Эттейла, Таро Нуво. Исторические коллекции из Wikimedia Commons и архивных оцифровок, каталогизованные проектом mixvlad/TarotCards.",14,TEXT,false));add(body,notice);gap(body,11);
+    LinearLayout modern=tile();add(modern,text("Soimoi Tarot",19,GOLD,true));gap(modern,6);
+    add(modern,text("Автор: Mike Koz (koz.tv). Изображения опубликованы под лицензией Creative Commons Attribution 4.0 (CC BY 4.0). При использовании или распространении сохраняйте указание автора и лицензии.",14,TEXT,false));add(body,modern);gap(body,11);
+    add(body,action("Открыть архив изображений в GitHub",()->{
+      Intent browser=new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/mixvlad/TarotCards"));
+      startActivity(browser);
+    }));
+    gap(body,10);
+    add(body,text("Для собственных фотографий убедитесь, что у вас есть право на их публикацию. Карты используются для творчества и рефлексии.",12,MUTED,false));
   }
   void startBackup(){
     Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/json");
@@ -283,7 +298,7 @@ public class MainActivity extends Activity {
   String backupJson() throws Exception{
     JSONObject b=new JSONObject();b.put("format","tarot-atlas-v1");b.put("notes",new JSONObject(prefs.getString("notes","{}")));
     b.put("favorites",new JSONArray(prefs.getString("fav","[]")));b.put("decks",new JSONArray(prefs.getString("decks","[]")));
-    b.put("journal",journal());return b.toString(2);
+    b.put("journal",journal());b.put("custom-cards",new JSONObject(prefs.getString("custom-cards","{}")));return b.toString(2);
   }
   void handleBackup(int type,Uri uri){
     try{
@@ -302,8 +317,9 @@ public class MainActivity extends Activity {
         if(!"tarot-atlas-v1".equals(b.optString("format")))throw new IOException("Неизвестный формат копии");
         prefs.edit().putString("notes",b.getJSONObject("notes").toString())
           .putString("fav",b.getJSONArray("favorites").toString()).putString("decks",b.getJSONArray("decks").toString())
-          .putString("journal",b.getJSONArray("journal").toString()).apply();
-        favorites.clear();notes.clear();ownDecks.clear();restore();showSettings();
+          .putString("journal",b.getJSONArray("journal").toString())
+          .putString("custom-cards",b.optJSONObject("custom-cards")==null?"{}":b.getJSONObject("custom-cards").toString()).apply();
+        favorites.clear();notes.clear();ownDecks.clear();ownCards.clear();restore();showSettings();
         Toast.makeText(this,"Данные восстановлены",Toast.LENGTH_LONG).show();
       }
     }catch(Exception e){
@@ -455,8 +471,13 @@ public class MainActivity extends Activity {
     }
   }
     void showFavorites(){section="favorites";init("Избранное","Быстрый доступ к важным картам");LinearLayout list=column();add(body,list);for(String d:allDecks()){renderFavoriteDeck(list,d);}if(list.getChildCount()==0)add(list,text("Пока нет избранных карт. Нажмите ☆ рядом с картой.",15,MUTED,false));}
-  void renderFavoriteDeck(LinearLayout list,String d){for(String c:cards()){if(!favorites.contains(d+"|"+c))continue;LinearLayout t=tile();add(t,text(c,17,GOLD,true));add(t,text(d,12,MUTED,false));add(list,t);gap(list,7);final String dn=d,cn=c;t.setOnClickListener(v->{deck=dn;selected=cn;showCard();});}}
-  void random(){ArrayList<String> all=cards();selected=all.get(new Random().nextInt(all.size()));if(deck==null||deck.isEmpty())deck=DECKS[0];showCard();}
+  ArrayList<String> cardsForDeck(String d){
+    if(ownDecks.contains(d))return new ArrayList<>(ownCards.containsKey(d)?ownCards.get(d):new ArrayList<String>());
+    Map<String,String> m=CardImages.deckImages(d);
+    return m==null?new ArrayList<String>():new ArrayList<>(m.keySet());
+  }
+  void renderFavoriteDeck(LinearLayout list,String d){for(String c:cardsForDeck(d)){if(!favorites.contains(d+"|"+c))continue;LinearLayout t=tile();add(t,text(c,17,GOLD,true));add(t,text(d,12,MUTED,false));add(list,t);gap(list,7);final String dn=d,cn=c;t.setOnClickListener(v->{deck=dn;selected=cn;showCard();});}}
+  void random(){if(deck==null||deck.isEmpty()||cards().isEmpty())deck=DECKS[0];ArrayList<String> all=cards();if(all.isEmpty())return;selected=all.get(new Random().nextInt(all.size()));showCard();}
   int majorIndex(){return Arrays.asList(MAJ).indexOf(selected);}
   String keywords(){int i=majorIndex();if(i>=0)return KEY[i];for(int j=0;j<SUITS.length;j++)if(selected.endsWith(SUITS[j]))return THEMES[j];return "исследование • рефлексия";}
   String meaning(){int i=majorIndex();if(i>=0)return MEAN[i];for(int j=0;j<SUITS.length;j++)if(selected.endsWith(SUITS[j])){for(int r=0;r<RANKS.length;r++)if(selected.startsWith(RANKS[r]+" "))return RANK_MEAN[r]+" В этой карте особенно важны "+THEMES[j]+". Присмотритесь, где сегодня можно действовать осознанно и бережно."; }return "Запишите личную трактовку для этой карты.";}
