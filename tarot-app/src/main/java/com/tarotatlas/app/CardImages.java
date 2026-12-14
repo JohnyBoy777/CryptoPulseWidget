@@ -177,9 +177,54 @@ public class CardImages {
     MARSEILLE.put("Король Жезлов", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Wands14.png");
   }
   public static int available(){return RWS.size()+MARSEILLE.size();}
+  public static long storageUsed(Context context){
+    File dir=new File(context.getFilesDir(),"tarot-illustrations");long size=0;
+    File[] files=dir.listFiles();if(files!=null)for(File f:files)if(f.isFile())size+=f.length();return size;
+  }
+  public interface DownloadListener { void onProgress(int downloaded,int total,String status); }
+  public static void downloadDeck(Context context,String deck,DownloadListener listener){
+    Map<String,String> m="Райдер — Уэйт — Смит".equals(deck)?RWS:"Марсельское Таро".equals(deck)?MARSEILLE:null;
+    if(m==null){UI.post(()->listener.onProgress(0,0,"Для этой колоды нет свободных изображений"));return;}
+    POOL.submit(()->{
+      int done=0,errors=0;final int total=m.size();
+      for(Map.Entry<String,String> entry:m.entrySet()){
+        String name=entry.getKey(),url=entry.getValue();
+        File dest=new File(new File(context.getFilesDir(),"tarot-illustrations"),safe(deck+"|"+name)+".jpg");
+        if(!dest.isFile()||dest.length()<1024){
+          if(storageUsed(context)>1024L*1024L*1024L){errors++;continue;}
+          if(!downloadOne(url,dest))errors++;
+        }
+        final int progress=++done,failed=errors;
+        UI.post(()->listener.onProgress(progress,total,"Загружено "+progress+"/"+total+(failed>0?" · ошибок: "+failed:"")));
+      }
+      final int failed=errors;
+      UI.post(()->listener.onProgress(total,total,failed==0?"Колода сохранена для офлайн-работы":"Загрузка завершена. Не удалось скачать: "+failed));
+    });
+  }
+  private static boolean downloadOne(String url,File target){
+    HttpURLConnection connection=null;
+    try{
+      File dir=target.getParentFile();if(!dir.exists()&&!dir.mkdirs())return false;
+      connection=(HttpURLConnection)new URL(url).openConnection();
+      connection.setConnectTimeout(12000);connection.setReadTimeout(18000);
+      connection.setRequestProperty("User-Agent","TarotAtlas/0.5 (personal tarot library)");
+      if(connection.getResponseCode()!=200)return false;
+      String ct=connection.getContentType();
+      if(ct==null||!ct.toLowerCase(java.util.Locale.ROOT).startsWith("image/"))return false;
+      File part=new File(dir,target.getName()+".part");
+      try(InputStream in=connection.getInputStream();FileOutputStream out=new FileOutputStream(part)){
+        byte[] buffer=new byte[8192];int n,total=0;
+        while((n=in.read(buffer))!=-1){total+=n;if(total>8000000)throw new IOException("File too large");out.write(buffer,0,n);}
+      }
+      if(part.length()<1024){part.delete();return false;}
+      if(!part.renameTo(target)){part.delete();return false;}
+      return true;
+    }catch(Exception e){return false;}
+    finally{if(connection!=null)connection.disconnect();}
+  }
   public static Bitmap cached(Context context,String deck,String card){
     if(!has(deck,card))return null;
-    File target=new File(new File(context.getCacheDir(),"rws-images"),safe(deck+"|"+card)+".jpg");
+    File target=new File(new File(context.getFilesDir(),"tarot-illustrations"),safe(deck+"|"+card)+".jpg");
     if(!target.exists())return null;
     return BitmapFactory.decodeFile(target.getAbsolutePath());
   }
@@ -190,7 +235,7 @@ public class CardImages {
     String url="Райдер — Уэйт — Смит".equals(deck)?RWS.get(card):"Марсельское Таро".equals(deck)?MARSEILLE.get(card):null;
     if(url==null)return;
     image.setTag(url);
-    File target=new File(new File(context.getCacheDir(),"rws-images"),safe(deck+"|"+card)+".jpg");
+    File target=new File(new File(context.getFilesDir(),"tarot-illustrations"),safe(deck+"|"+card)+".jpg");
     Runnable apply=()->{ Bitmap bm=BitmapFactory.decodeFile(target.getAbsolutePath());if(bm!=null&&url.equals(image.getTag()))image.setImageBitmap(bm);};
     if(target.isFile()&&target.length()>1024){POOL.submit(()->UI.post(apply));return;}
     POOL.submit(()->{
