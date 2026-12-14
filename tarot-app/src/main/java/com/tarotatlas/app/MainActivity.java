@@ -342,6 +342,33 @@ public class MainActivity extends Activity {
       add(body,t);gap(body,10);t.setOnClickListener(v->{deck=d;showDeck();});
     }
   }
+  void importPhotos(){
+    Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+    i.addCategory(Intent.CATEGORY_OPENABLE);
+    i.setType("image/*");i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
+    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+    startActivityForResult(i,42);
+  }
+  String photoName(Uri uri){
+    String name=null;
+    try(android.database.Cursor cursor=getContentResolver().query(uri,
+      new String[]{android.provider.OpenableColumns.DISPLAY_NAME},null,null,null)){
+      if(cursor!=null&&cursor.moveToFirst())name=cursor.getString(0);
+    }catch(Exception ignored){}
+    if(name==null||name.trim().isEmpty())name="Карта "+System.currentTimeMillis();
+    int dot=name.lastIndexOf('.');if(dot>0)name=name.substring(0,dot);
+    return name.trim();
+  }
+  void importOne(Uri uri){
+    try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}
+    catch(Exception ignored){}
+    String name=photoName(uri);
+    ArrayList<String> existing=ownCards.get(deck);
+    if(existing==null){existing=new ArrayList<>();ownCards.put(deck,existing);}
+    String base=name;int index=2;
+    while(existing.contains(name)){name=base+" ("+(index++)+")";}
+    existing.add(name);photos.put(deck+"|"+name,uri.toString());
+  }
   void addOwnCard(){
     EditText input=new EditText(this);input.setHint("Название карты");input.setSingleLine(true);
     new AlertDialog.Builder(this).setTitle("Добавить карту").setView(input)
@@ -366,7 +393,7 @@ public class MainActivity extends Activity {
         ImageView cover=new ImageView(this);cover.setScaleType(ImageView.ScaleType.FIT_CENTER);
         frame.addView(cover,new FrameLayout.LayoutParams(-1,-1));
         t.addView(frame,new LinearLayout.LayoutParams(-1,dp(180)));
-        CardImages.load(this,d,preview,cover);
+        CardImages.loadCover(this,d,preview,cover);
         gap(t,11);
       }
       add(t,text("✧  "+d,19,GOLD,true));gap(t,5);
@@ -385,9 +412,49 @@ public class MainActivity extends Activity {
     CardImages.downloadDeck(this,name,(done,total,message)->status.setText(message));
   }
   void addDeck(){EditText input=new EditText(this);input.setHint("Название личной колоды");new AlertDialog.Builder(this).setTitle("Новая колода").setView(input).setNegativeButton("Отмена",null).setPositiveButton("Добавить",(d,w)->{String n=input.getText().toString().trim();if(!n.isEmpty()&&!allDecks().contains(n)){ownDecks.add(n);ownCards.put(n,new ArrayList<String>());store();showMyDecks();}}).show();}
-  void showDeck(){section="cards";init(deck,deckDescription(deck));add(body,action("‹  Все колоды",()->showHome()));gap(body,12);if(ownDecks.contains(deck)){add(body,action("＋  Добавить карту и фотографию",()->addOwnCard()));gap(body,12);}else if(CardImages.hasDeck(deck)){add(body,action("↓  Скачать всю колоду для офлайн-доступа · "+CardImages.count(deck)+" карт",()->downloadCurrentDeck()));gap(body,12);}EditText search=new EditText(this);search.setSingleLine(true);search.setHint("Искать карту или аркан");search.setHintTextColor(MUTED);search.setTextColor(TEXT);search.setBackground(shape(0xff262235,0xff675546,12));pad(search,8,12,8,12);add(body,search);gap(body,9);LinearLayout list=column();add(body,list);search.addTextChangedListener(watch(()->renderCards(list,search.getText().toString(),false)));renderCards(list,"",false);}
-  void renderCards(LinearLayout list,String term,boolean onlyFav){list.removeAllViews();int i=0;for(String c:cards()){String ck=deck+"|"+c;if(onlyFav&&!favorites.contains(ck))continue;if(!c.toLowerCase(Locale.ROOT).contains(term.toLowerCase(Locale.ROOT)))continue;final String name=c;LinearLayout t=tile();LinearLayout h=row();if(CardImages.has(deck,c)){ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.FIT_CENTER);h.addView(image,new LinearLayout.LayoutParams(dp(64),dp(105)));CardImages.load(this,deck,c,image);}else{TextView icon=text(i<22?"✦":"✧",26,GOLD,true);h.addView(icon,new LinearLayout.LayoutParams(dp(42),-2));}LinearLayout txt=column();h.addView(txt,new LinearLayout.LayoutParams(0,-2,1));add(txt,text(c,17,TEXT,true));add(txt,text(i<22?"Старший аркан":"Младший аркан",12,MUTED,false));TextView fav=text(favorites.contains(ck)?"★":"☆",22,GOLD,false);pad(fav,3,7,3,7);h.addView(fav);fav.setOnClickListener(v->{if(favorites.contains(ck))favorites.remove(ck);else favorites.add(ck);store();fav.setText(favorites.contains(ck)?"★":"☆");});add(t,h);add(list,t);gap(list,8);t.setOnClickListener(v->{selected=name;showCard();});i++;}if(list.getChildCount()==0)add(list,text("Ничего не найдено",16,MUTED,false));}
-  void showFavorites(){section="favorites";init("Избранное","Быстрый доступ к важным картам");LinearLayout list=column();add(body,list);for(String d:allDecks()){renderFavoriteDeck(list,d);}if(list.getChildCount()==0)add(list,text("Пока нет избранных карт. Нажмите ☆ рядом с картой.",15,MUTED,false));}
+  void showDeck(){section="cards";init(deck,deckDescription(deck));add(body,action("‹  Все колоды",()->showHome()));gap(body,12);if(ownDecks.contains(deck)){add(body,action("＋  Добавить карту и фотографию",()->addOwnCard()));gap(body,8);add(body,action("▣  Импортировать сразу много фотографий",()->importPhotos()));gap(body,12);}else if(CardImages.hasDeck(deck)){add(body,action("↓  Скачать всю колоду для офлайн-доступа · "+CardImages.count(deck)+" карт",()->downloadCurrentDeck()));gap(body,12);}EditText search=new EditText(this);search.setSingleLine(true);search.setHint("Искать карту или аркан");search.setHintTextColor(MUTED);search.setTextColor(TEXT);search.setBackground(shape(0xff262235,0xff675546,12));pad(search,8,12,8,12);add(body,search);gap(body,9);LinearLayout list=column();add(body,list);search.addTextChangedListener(watch(()->renderCards(list,search.getText().toString(),false)));renderCards(list,"",false);}
+  void renderCards(LinearLayout list,String term,boolean onlyFav){
+    renderCardsPage(list,term,onlyFav,12);
+  }
+  void renderCardsPage(LinearLayout list,String term,boolean onlyFav,int limit){
+    list.removeAllViews();
+    ArrayList<String> matches=new ArrayList<>();
+    for(String name:cards()){
+      if(onlyFav&&!favorites.contains(deck+"|"+name))continue;
+      if(name.toLowerCase(Locale.ROOT).contains(term.toLowerCase(Locale.ROOT)))matches.add(name);
+    }
+    int displayed=Math.min(matches.size(),limit);
+    for(int i=0;i<displayed;i++){
+      String c=matches.get(i),ck=deck+"|"+c;
+      final String name=c;
+      LinearLayout t=tile(),h=row();
+      String local=photos.get(ck);
+      if(local!=null||CardImages.has(deck,c)){
+        ImageView image=new ImageView(this);
+        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        image.setBackground(shape(0xff34283f,0xff816649,8));
+        h.addView(image,new LinearLayout.LayoutParams(dp(69),dp(103)));
+        if(local!=null){try{image.setImageURI(Uri.parse(local));}catch(Exception ignored){}}
+        else CardImages.load(this,deck,c,image);
+      }else{
+        TextView icon=text("✦",24,GOLD,true);h.addView(icon,new LinearLayout.LayoutParams(dp(54),-2));
+      }
+      LinearLayout txt=column();pad(txt,0,10,0,0);
+      h.addView(txt,new LinearLayout.LayoutParams(0,-2,1));
+      add(txt,text(c,16,TEXT,true));
+      gap(txt,6);add(txt,text(ownDecks.contains(deck)?"Личная карта":"Иллюстрация колоды",12,MUTED,false));
+      TextView fav=text(favorites.contains(ck)?"★":"☆",21,GOLD,false);
+      pad(fav,3,7,3,7);h.addView(fav);
+      fav.setOnClickListener(v->{if(favorites.contains(ck))favorites.remove(ck);else favorites.add(ck);store();fav.setText(favorites.contains(ck)?"★":"☆");});
+      add(t,h);add(list,t);gap(list,8);
+      t.setOnClickListener(v->{selected=name;showCard();});
+    }
+    if(displayed==0)add(list,text("Здесь пока пусто. Добавьте карты или измените поиск.",15,MUTED,false));
+    if(displayed<matches.size()){
+      add(list,action("↓  Показать ещё карты ("+(matches.size()-displayed)+")",()->renderCardsPage(list,term,onlyFav,limit+12)));
+    }
+  }
+    void showFavorites(){section="favorites";init("Избранное","Быстрый доступ к важным картам");LinearLayout list=column();add(body,list);for(String d:allDecks()){renderFavoriteDeck(list,d);}if(list.getChildCount()==0)add(list,text("Пока нет избранных карт. Нажмите ☆ рядом с картой.",15,MUTED,false));}
   void renderFavoriteDeck(LinearLayout list,String d){for(String c:cards()){if(!favorites.contains(d+"|"+c))continue;LinearLayout t=tile();add(t,text(c,17,GOLD,true));add(t,text(d,12,MUTED,false));add(list,t);gap(list,7);final String dn=d,cn=c;t.setOnClickListener(v->{deck=dn;selected=cn;showCard();});}}
   void random(){ArrayList<String> all=cards();selected=all.get(new Random().nextInt(all.size()));if(deck==null||deck.isEmpty())deck=DECKS[0];showCard();}
   int majorIndex(){return Arrays.asList(MAJ).indexOf(selected);}
@@ -424,8 +491,30 @@ public class MainActivity extends Activity {
   }
   void editNote(){EditText e=new EditText(this);e.setText(notes.getOrDefault(key(),""));e.setMinLines(4);new AlertDialog.Builder(this).setTitle("Личная трактовка").setView(e).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",(d,w)->{notes.put(key(),e.getText().toString());store();showCard();}).show();}
   void pickPhoto(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("image/*");i.addCategory(Intent.CATEGORY_OPENABLE);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(i,41);}
-  @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(result!=RESULT_OK||data==null||data.getData()==null)return; if(request==88||request==89){handleBackup(request,data.getData());return;} if(request==41){Uri uri=data.getData();try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}photos.put(key(),uri.toString());store();showCard();}}
-  EditText studioText;int theme=0;
+  @Override protected void onActivityResult(int request,int result,Intent data){
+    super.onActivityResult(request,result,data);
+    if(result!=RESULT_OK||data==null)return;
+    if((request==88||request==89)&&data.getData()!=null){
+      handleBackup(request,data.getData());return;
+    }
+    if(request==42){
+      int count=0;
+      if(data.getClipData()!=null){
+        for(int i=0;i<data.getClipData().getItemCount();i++){
+          importOne(data.getClipData().getItemAt(i).getUri());count++;
+        }
+      }else if(data.getData()!=null){importOne(data.getData());count++;}
+      store();showDeck();
+      Toast.makeText(this,"Добавлено фотографий: "+count,Toast.LENGTH_LONG).show();
+      return;
+    }
+    if(request==41&&data.getData()!=null){
+      Uri uri=data.getData();
+      try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
+      photos.put(key(),uri.toString());store();showCard();
+    }
+  }
+    EditText studioText;int theme=0;
   void showStudio(){section="studio";init("Таро-студия","Готовые сторис для WhatsApp, Instagram и статусов");add(body,action("‹  Назад к карте",()->showCard()));gap(body,12);LinearLayout card=tile();add(card,text("9:16 • 1080 × 1920",13,GOLD,true));gap(card,8);add(card,text("✦  "+selected,24,TEXT,true));gap(card,9);add(card,text(meaning(),15,MUTED,false));gap(card,8);add(card,text("Оригинальное оформление, ваше фото и текст",12,GOLD,false));add(body,card);gap(body,12);add(body,text("Текст публикации (можно изменить)",15,GOLD,true));studioText=new EditText(this);studioText.setText(notes.getOrDefault(key(),"Карта дня: "+selected+"\n\n"+meaning()+"\n\nВопрос для размышления: что эта карта подсказывает мне сегодня?"));studioText.setMinLines(6);studioText.setTextColor(TEXT);studioText.setHintTextColor(MUTED);studioText.setBackground(shape(PANEL,0xff665341,15));pad(studioText,12,14,12,14);add(body,studioText);gap(body,12);add(body,action("◐  Изменить стиль: "+(theme==0?"Тёмное золото":"Ночная слива"),()->{theme=(theme+1)%2;showStudio();}));gap(body,9);add(body,action("↓  Сохранить сторис в галерею",()->exportStory(false)));gap(body,9);add(body,action("↗  Поделиться сторис",()->exportStory(true)));gap(body,10);add(body,text("Для публикации используйте собственные фото или изображения с подходящими правами. Материалы не отправляются на сервер.",12,MUTED,false));}
   Bitmap storyBitmap(){int W=1080,H=1920;Bitmap bmp=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(bmp);Paint p=new Paint(3);p.setColor(theme==0?0xff11101d:0xff2b172d);c.drawRect(0,0,W,H,p);p.setColor(GOLD);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5);c.drawRoundRect(55,55,1025,1865,36,36,p);c.drawRoundRect(78,78,1002,1842,30,30,p);p.setStyle(Paint.Style.FILL);drawCenter(c,"✦  T A R O T   A T L A S  ✦",95,45,GOLD,true);int start=190;String uri=photos.get(key());if(uri!=null){try{InputStream is=getContentResolver().openInputStream(Uri.parse(uri));Bitmap im=BitmapFactory.decodeStream(is);is.close();if(im!=null){Rect src=new Rect(0,0,im.getWidth(),im.getHeight());Rect dst=new Rect(175,190,905,1130);c.drawBitmap(im,src,dst,p);}}catch(Exception ignored){}}else{Bitmap cached=CardImages.cached(this,deck,selected);if(cached!=null){Rect src=new Rect(0,0,cached.getWidth(),cached.getHeight());Rect dst=new Rect(175,190,905,1130);c.drawBitmap(cached,src,dst,p);}else{TarotArtView drawing=new TarotArtView(this,selected);drawing.measure(View.MeasureSpec.makeMeasureSpec(730,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(940,View.MeasureSpec.EXACTLY));drawing.layout(0,0,730,940);c.save();c.translate(175,190);drawing.draw(c);c.restore();}}drawCenter(c,selected,1230,58,GOLD,true);String content=studioText!=null?studioText.getText().toString():meaning();drawWrapped(c,content,145,1330,800,37,48,TEXT,9);drawCenter(c,"✦  Сохраняй свой свет  ✦",1788,31,GOLD,false);return bmp;}
   void drawCenter(Canvas c,String s,int y,int size,int color,boolean bold){Paint p=new Paint(3);p.setColor(color);p.setTextSize(size);p.setTextAlign(Paint.Align.CENTER);if(bold)p.setTypeface(Typeface.create("serif",Typeface.BOLD));c.drawText(s,540,y,p);}
