@@ -172,7 +172,7 @@ public class MainActivity extends Activity {
     if(!activeSpread.isEmpty())drawSpread();
   }
   void deal(int count){
-    activeSpread.clear();ArrayList<String> pool=cards();Collections.shuffle(pool);
+    activeSpread.clear();ArrayList<String> pool=cards();if(pool.size()<count){deck=DECKS[0];pool=cards();}Collections.shuffle(pool);
     for(int i=0;i<count;i++)activeSpread.add(pool.get(i));
     showSpreads();
   }
