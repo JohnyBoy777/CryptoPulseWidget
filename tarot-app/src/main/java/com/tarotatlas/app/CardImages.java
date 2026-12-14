@@ -16,7 +16,7 @@ import java.security.MessageDigest;
 public class CardImages {
   private static final Map<String,String> RWS = new HashMap<>();
   private static final Map<String,String> MARSEILLE = new HashMap<>();
-  private static final ExecutorService POOL = Executors.newFixedThreadPool(3);
+  private static final ExecutorService POOL = Executors.newFixedThreadPool(5);
   private static final Handler UI = new Handler(Looper.getMainLooper());
   static {
     RWS.put("Шут", "https://upload.wikimedia.org/wikipedia/commons/9/90/RWS_Tarot_00_Fool.jpg");
@@ -176,87 +176,106 @@ public class CardImages {
     MARSEILLE.put("Королева Жезлов", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Wands13.png");
     MARSEILLE.put("Король Жезлов", "https://raw.githubusercontent.com/mixvlad/TarotCards/main/tarot/marseille/720px/Wands14.png");
   }
-  public static int available(){return RWS.size()+MARSEILLE.size();}
+  public static LinkedHashMap<String,String> deckImages(String deck){
+    if("Райдер — Уэйт — Смит".equals(deck))return new LinkedHashMap<>(RWS);
+    if("Марсельское Таро".equals(deck))return new LinkedHashMap<>(MARSEILLE);
+    return DeckLibrary.get(deck);
+  }
+  public static int available(){
+    int n=RWS.size()+MARSEILLE.size();
+    for(Map<String,String> m:DeckLibrary.CATALOG.values())n+=m.size();
+    return n;
+  }
+  public static int count(String deck){Map<String,String> m=deckImages(deck);return m==null?0:m.size();}
+  public static boolean has(String deck,String card){
+    Map<String,String> m=deckImages(deck);return m!=null&&m.containsKey(card);
+  }
+  public static boolean hasDeck(String deck){return deckImages(deck)!=null;}
+  private static String safe(String s){return Integer.toHexString(s.hashCode());}
+  private static File file(Context ctx,String deck,String card){
+    return new File(new File(ctx.getFilesDir(),"tarot-illustrations"),safe(deck+"|"+card)+".img");
+  }
   public static long storageUsed(Context context){
     File dir=new File(context.getFilesDir(),"tarot-illustrations");long size=0;
     File[] files=dir.listFiles();if(files!=null)for(File f:files)if(f.isFile())size+=f.length();return size;
   }
   public interface DownloadListener { void onProgress(int downloaded,int total,String status); }
   public static void downloadDeck(Context context,String deck,DownloadListener listener){
-    Map<String,String> m="Райдер — Уэйт — Смит".equals(deck)?RWS:"Марсельское Таро".equals(deck)?MARSEILLE:null;
-    if(m==null){UI.post(()->listener.onProgress(0,0,"Для этой колоды нет свободных изображений"));return;}
+    Map<String,String> m=deckImages(deck);
+    if(m==null){UI.post(()->listener.onProgress(0,0,"Колода без архива изображений"));return;}
     POOL.submit(()->{
-      int done=0,errors=0;final int total=m.size();
-      for(Map.Entry<String,String> entry:m.entrySet()){
-        String name=entry.getKey(),url=entry.getValue();
-        File dest=new File(new File(context.getFilesDir(),"tarot-illustrations"),safe(deck+"|"+name)+".jpg");
+      int done=0,errors=0,total=m.size();
+      for(Map.Entry<String,String> e:m.entrySet()){
+        File dest=file(context,deck,e.getKey());
         if(!dest.isFile()||dest.length()<1024){
-          if(storageUsed(context)>1024L*1024L*1024L){errors++;continue;}
-          if(!downloadOne(url,dest))errors++;
+          if(storageUsed(context)>1024L*1024*1024 || !downloadOne(e.getValue(),dest))errors++;
         }
-        final int progress=++done,failed=errors;
-        UI.post(()->listener.onProgress(progress,total,"Загружено "+progress+"/"+total+(failed>0?" · ошибок: "+failed:"")));
+        final int complete=++done,failed=errors;
+        if(done%4==0||done==total)UI.post(()->listener.onProgress(complete,total,
+            "Скачано "+complete+" из "+total+(failed>0?" • ошибки: "+failed:"")));
       }
       final int failed=errors;
-      UI.post(()->listener.onProgress(total,total,failed==0?"Колода сохранена для офлайн-работы":"Загрузка завершена. Не удалось скачать: "+failed));
+      UI.post(()->listener.onProgress(total,total,failed==0?"Колода доступна офлайн":"Недоступные изображения: "+failed+". Повторите позже."));
     });
   }
-  private static boolean downloadOne(String url,File target){
+  private static final android.util.LruCache<String,Bitmap> MEMORY =
+      new android.util.LruCache<String,Bitmap>(12*1024*1024){
+        @Override protected int sizeOf(String key,Bitmap bmp){return bmp.getByteCount();}
+      };
+  private static final java.util.Set<String> ACTIVE=java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+  public static Bitmap cached(Context ctx,String deck,String card){
+    String key=deck+"|"+card;
+    Bitmap bm=MEMORY.get(key);
+    if(bm!=null)return bm;
+    File target=file(ctx,deck,card);
+    if(!target.isFile())return null;
+    return scaled(target,1100);
+  }
+  private static Bitmap scaled(File f,int size){
+    try{
+      BitmapFactory.Options options=new BitmapFactory.Options();
+      options.inJustDecodeBounds=true;BitmapFactory.decodeFile(f.getAbsolutePath(),options);
+      int sample=1;while(options.outWidth/sample>size*2||options.outHeight/sample>size*3)sample*=2;
+      options.inSampleSize=Math.max(1,sample);options.inJustDecodeBounds=false;
+      return BitmapFactory.decodeFile(f.getAbsolutePath(),options);
+    }catch(Exception e){return null;}
+  }
+  public static void load(Context ctx,String deck,String card,ImageView image){
+    Map<String,String> m=deckImages(deck);if(m==null)return;
+    String url=m.get(card);if(url==null)return;
+    String key=deck+"|"+card;image.setTag(key);
+    Bitmap memory=MEMORY.get(key);
+    if(memory!=null){image.setImageBitmap(memory);return;}
+    POOL.submit(()->{
+      File target=file(ctx,deck,card);
+      if(!target.exists()||target.length()<1024){
+        synchronized(ACTIVE){if(ACTIVE.contains(key))return;ACTIVE.add(key);}
+        try{if(storageUsed(ctx)<1024L*1024*1024)downloadOne(url,target);}
+        finally{ACTIVE.remove(key);}
+      }
+      Bitmap bitmap=scaled(target,540);
+      if(bitmap!=null){MEMORY.put(key,bitmap);UI.post(()->{if(key.equals(image.getTag()))image.setImageBitmap(bitmap);});}
+    });
+  }
+  private static boolean downloadOne(String url,File dest){
     HttpURLConnection connection=null;
     try{
-      File dir=target.getParentFile();if(!dir.exists()&&!dir.mkdirs())return false;
+      File dir=dest.getParentFile();if(!dir.exists()&&!dir.mkdirs())return false;
       connection=(HttpURLConnection)new URL(url).openConnection();
-      connection.setConnectTimeout(12000);connection.setReadTimeout(18000);
-      connection.setRequestProperty("User-Agent","TarotAtlas/0.5 (personal tarot library)");
+      connection.setConnectTimeout(8000);connection.setReadTimeout(14000);
+      connection.setRequestProperty("User-Agent","TarotAtlas/0.6 (+personal library)");
+      connection.setInstanceFollowRedirects(true);
       if(connection.getResponseCode()!=200)return false;
-      String ct=connection.getContentType();
-      if(ct==null||!ct.toLowerCase(java.util.Locale.ROOT).startsWith("image/"))return false;
-      File part=new File(dir,target.getName()+".part");
+      if(connection.getContentType()==null||!connection.getContentType().toLowerCase(java.util.Locale.ROOT).startsWith("image/"))return false;
+      File part=new File(dir,dest.getName()+".part");
       try(InputStream in=connection.getInputStream();FileOutputStream out=new FileOutputStream(part)){
-        byte[] buffer=new byte[8192];int n,total=0;
-        while((n=in.read(buffer))!=-1){total+=n;if(total>8000000)throw new IOException("File too large");out.write(buffer,0,n);}
+        byte[] buffer=new byte[16384];int n,total=0;
+        while((n=in.read(buffer))!=-1){total+=n;if(total>7000000)throw new IOException("Image limit");out.write(buffer,0,n);}
       }
       if(part.length()<1024){part.delete();return false;}
-      if(!part.renameTo(target)){part.delete();return false;}
+      if(!part.renameTo(dest)){part.delete();return false;}
       return true;
-    }catch(Exception e){return false;}
+    }catch(Exception ex){return false;}
     finally{if(connection!=null)connection.disconnect();}
   }
-  public static Bitmap cached(Context context,String deck,String card){
-    if(!has(deck,card))return null;
-    File target=new File(new File(context.getFilesDir(),"tarot-illustrations"),safe(deck+"|"+card)+".jpg");
-    if(!target.exists())return null;
-    return BitmapFactory.decodeFile(target.getAbsolutePath());
-  }
-  public static boolean has(String deck,String card){
-    return ("Райдер — Уэйт — Смит".equals(deck) && RWS.containsKey(card)) || ("Марсельское Таро".equals(deck) && MARSEILLE.containsKey(card));
-  }
-  public static void load(Context context,String deck,String card,ImageView image){
-    String url="Райдер — Уэйт — Смит".equals(deck)?RWS.get(card):"Марсельское Таро".equals(deck)?MARSEILLE.get(card):null;
-    if(url==null)return;
-    image.setTag(url);
-    File target=new File(new File(context.getFilesDir(),"tarot-illustrations"),safe(deck+"|"+card)+".jpg");
-    Runnable apply=()->{ Bitmap bm=BitmapFactory.decodeFile(target.getAbsolutePath());if(bm!=null&&url.equals(image.getTag()))image.setImageBitmap(bm);};
-    if(target.isFile()&&target.length()>1024){POOL.submit(()->UI.post(apply));return;}
-    POOL.submit(()->{
-      HttpURLConnection c=null;
-      try{
-        File dir=target.getParentFile();if(!dir.exists())dir.mkdirs();
-        c=(HttpURLConnection)new URL(url).openConnection();
-        c.setConnectTimeout(12000);c.setReadTimeout(15000);
-        c.setRequestProperty("User-Agent","TarotAtlas/0.4 (Android personal educational app)");
-        c.setInstanceFollowRedirects(true);
-        if(c.getResponseCode()!=200)return;
-        String ct=c.getContentType();if(ct==null||!ct.startsWith("image/"))return;
-        File tmp=new File(dir,target.getName()+".tmp");
-        try(InputStream in=c.getInputStream();FileOutputStream out=new FileOutputStream(tmp)){
-          byte[] b=new byte[8192];int n,total=0;
-          while((n=in.read(b))!=-1){total+=n;if(total>8000000)throw new IOException("Too large");out.write(b,0,n);}
-        }
-        if(tmp.length()>1024){tmp.renameTo(target);UI.post(apply);}
-        else tmp.delete();
-      }catch(Exception ignored){}finally{if(c!=null)c.disconnect();}
-    });
-  }
-  private static String safe(String s){return Integer.toHexString(s.hashCode());}
 }
