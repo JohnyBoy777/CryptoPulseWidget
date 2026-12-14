@@ -240,7 +240,31 @@ public class CardImages {
       return BitmapFactory.decodeFile(f.getAbsolutePath(),options);
     }catch(Exception e){return null;}
   }
-  public static void load(Context ctx,String deck,String card,ImageView image){
+  private static String assetName(String deck){
+    switch(deck){
+      case "Райдер — Уэйт — Смит":return "rws";
+      case "Марсельское Таро":return "marseille";
+      case "Soimoi Tarot":return "soimoi";
+      case "Сола Буска":return "sola";
+      case "Большая Эттейла":return "etteilla";
+      case "Таро Вьевиля":return "vieville";
+      case "Висконти — Сфорца":return "visconti";
+      case "Таро Освальда Вирта":return "wirth";
+      case "Таро Нуво":return "nouveau";
+      default:return null;
+    }
+  }
+  public static void loadCover(Context ctx,String deck,String card,ImageView image){
+    String asset=assetName(deck);
+    if(asset!=null){
+      try(InputStream in=ctx.getAssets().open("covers/"+asset+".webp")){
+        Bitmap bm=BitmapFactory.decodeStream(in);
+        if(bm!=null){image.setImageBitmap(bm);return;}
+      }catch(Exception ignored){}
+    }
+    load(ctx,deck,card,image);
+  }
+    public static void load(Context ctx,String deck,String card,ImageView image){
     Map<String,String> m=deckImages(deck);if(m==null)return;
     String url=m.get(card);if(url==null)return;
     String key=deck+"|"+card;image.setTag(key);
