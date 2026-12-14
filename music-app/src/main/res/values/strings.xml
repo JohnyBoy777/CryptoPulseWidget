@@ -190,4 +190,10 @@
     <string name="eq_presets_title">Выберите заготовку</string>
     <string name="eq_bass">Бас</string>
     <string name="eq_reset">Сбросить</string>
+
+    <!-- Отчёт об ошибке -->
+    <string name="crash_title">Приложение закрылось с ошибкой</string>
+    <string name="crash_hint">Нажмите «Скопировать» и отправьте этот текст тому, кто делал приложение: так ошибку можно быстро исправить.</string>
+    <string name="crash_copy">Скопировать</string>
+    <string name="crash_copied">Скопировано</string>
 </resources>

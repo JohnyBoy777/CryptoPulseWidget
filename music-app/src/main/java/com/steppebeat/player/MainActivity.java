@@ -3,6 +3,7 @@ package com.steppebeat.player;
 import android.Manifest;
 import android.app.Activity;
 import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -23,6 +24,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.text.Collator;
@@ -143,6 +145,53 @@ public class MainActivity extends Activity implements Library.Listener, PlayerEn
         selectTab(0);
         refreshAll();
         lib.checkAvailability();
+        showCrashReportIfAny();
+    }
+
+    /** Если прошлый запуск закончился вылетом, показываем причину, чтобы её можно было скопировать. */
+    private void showCrashReportIfAny() {
+        final String report = CrashLog.read(this);
+        if (report == null) {
+            return;
+        }
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Ui.dp(this, 20), Ui.dp(this, 4), Ui.dp(this, 20), 0);
+        TextView hint = new TextView(this);
+        hint.setText(R.string.crash_hint);
+        hint.setTextColor(getColor(R.color.text_primary));
+        hint.setTextSize(14);
+        box.addView(hint);
+        TextView body = new TextView(this);
+        body.setText(report);
+        body.setTextColor(getColor(R.color.text_secondary));
+        body.setTextSize(11);
+        body.setTextIsSelectable(true);
+        body.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 8));
+        box.addView(body);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(box);
+        Ui.dialog(this)
+                .setTitle(R.string.crash_title)
+                .setView(scroll)
+                .setPositiveButton(R.string.crash_copy, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                        if (cm != null) {
+                            cm.setPrimaryClip(ClipData.newPlainText("crash", report));
+                        }
+                        Ui.toast(MainActivity.this, getString(R.string.crash_copied));
+                    }
+                })
+                .setNegativeButton(R.string.close, null)
+                .setOnDismissListener(new DialogInterface.OnDismissListener() {
+                    @Override
+                    public void onDismiss(DialogInterface dialog) {
+                        CrashLog.clear(MainActivity.this);
+                    }
+                })
+                .show();
     }
 
     private void click(int id, final Runnable r) {
