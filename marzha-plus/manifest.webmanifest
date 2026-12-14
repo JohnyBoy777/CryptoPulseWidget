@@ -1,0 +1,19 @@
+{
+  "name": "Маржа+ — калькулятор прибыли",
+  "short_name": "Маржа+",
+  "description": "Расчёт прибыли продавца маркетплейсов",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#111622",
+  "theme_color": "#111622",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
