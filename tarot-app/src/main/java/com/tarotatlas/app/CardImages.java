@@ -288,6 +288,29 @@ public class CardImages {
       if(bitmap!=null){MEMORY.put(key,bitmap);UI.post(()->{if(key.equals(image.getTag()))image.setImageBitmap(bitmap);});}
     });
   }
+  public static Bitmap decodePersonal(Context ctx,Uri uri,int maxSize){
+    try{
+      BitmapFactory.Options options=new BitmapFactory.Options();options.inJustDecodeBounds=true;
+      try(InputStream in=ctx.getContentResolver().openInputStream(uri)){BitmapFactory.decodeStream(in,null,options);}
+      int factor=1;while(options.outWidth/factor>maxSize*2||options.outHeight/factor>maxSize*2)factor*=2;
+      options.inSampleSize=Math.max(1,factor);options.inJustDecodeBounds=false;
+      try(InputStream in=ctx.getContentResolver().openInputStream(uri)){
+        return BitmapFactory.decodeStream(in,null,options);
+      }
+    }catch(Exception e){return null;}
+  }
+  public static void loadPersonal(Context ctx,Uri uri,ImageView image){
+    String key="personal:"+uri;image.setTag(key);
+    Bitmap memory=MEMORY.get(key);
+    if(memory!=null){image.setImageBitmap(memory);return;}
+    POOL.submit(()->{
+      Bitmap bm=decodePersonal(ctx,uri,540);
+      if(bm!=null){
+        MEMORY.put(key,bm);
+        UI.post(()->{if(key.equals(image.getTag()))image.setImageBitmap(bm);});
+      }
+    });
+  }
   private static boolean downloadOne(String url,File dest){
     HttpURLConnection connection=null;
     try{
