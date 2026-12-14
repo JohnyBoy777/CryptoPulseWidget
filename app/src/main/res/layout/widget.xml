@@ -1,0 +1,9 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+android:orientation="vertical" android:padding="14dp" android:background="@drawable/widget_bg"
+android:layout_width="match_parent" android:layout_height="match_parent">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="₿ КРИПТО ПУЛЬС · USD" android:textColor="#E9B75A" android:textSize="15sp" android:textStyle="bold"/>
+<TextView android:id="@+id/btc" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="BTC: загрузка..." android:textColor="#FFFFFF" android:textSize="17sp"/>
+<TextView android:id="@+id/eth" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ETH: загрузка..." android:textColor="#FFFFFF" android:textSize="17sp"/>
+<TextView android:id="@+id/trx" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="TRX: загрузка..." android:textColor="#FFFFFF" android:textSize="17sp"/>
+<TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Ожидание данных" android:textColor="#AAB2C1" android:textSize="11sp"/>
+</LinearLayout>
