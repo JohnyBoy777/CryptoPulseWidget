@@ -34,6 +34,11 @@ jobs:
         run: |
           python3 -m pip install --quiet Pillow
           python3 tarot-app/tools/prepare_covers.py
+      - name: Reuse development signing certificate
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: tarot-atlas-development-signing-v1
       - name: Build Tarot Atlas
         run: gradle :tarot-app:assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
