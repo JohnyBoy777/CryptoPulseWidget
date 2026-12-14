@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Крипто Пульс</string>
+    <string name="widget_description">Курсы BTC, ETH и TRX с мини-графиками. Обновляется каждые 5 минут.</string>
+    <string name="refreshing">Обновляю курсы…</string>
+    <string name="add_manual">Удерживайте пустое место на главном экране, выберите «Виджеты» и найдите «Крипто Пульс».</string>
+</resources>
