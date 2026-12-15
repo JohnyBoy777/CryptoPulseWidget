@@ -49,3 +49,45 @@ jobs:
         with:
           name: SteppeBeat-debug-apk
           path: music-app/build/outputs/apk/debug/music-app-debug.apk
+
+  # Artifacts always download as a zip. This job also puts the APK as a plain
+  # file into its own branch (one commit, replaced on every build), so it can be
+  # downloaded directly on a phone or fetched with git.
+  publish-apk:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: steppe-beat-apk-branch
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: SteppeBeat-debug-apk
+          path: apk
+      - name: Put the APK into the steppe-beat-apk branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -s apk/music-app-debug.apk
+          OUT="$RUNNER_TEMP/apk-branch"
+          rm -rf "$OUT" && mkdir -p "$OUT"
+          cp apk/music-app-debug.apk "$OUT/SteppeBeat.apk"
+          SHORT="${GITHUB_SHA:0:7}"
+          printf '%s\n' \
+            "# Степной бит: готовый APK" \
+            "" \
+            "SteppeBeat.apk собран автоматически из ветки music-player-android (коммит $SHORT)." \
+            "Скачайте файл на телефон и откройте его, чтобы установить приложение." \
+            > "$OUT/README.md"
+          cd "$OUT"
+          git init -q -b steppe-beat-apk
+          git add SteppeBeat.apk README.md
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Steppe Beat APK built from $SHORT"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" steppe-beat-apk
+          echo "APK published to branch steppe-beat-apk ($(stat -c %s SteppeBeat.apk) bytes)"

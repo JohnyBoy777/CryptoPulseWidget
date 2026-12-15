@@ -29,6 +29,10 @@
 в ветку `music-player-android`. Готовый файл появляется в разделе Artifacts запуска под именем
 `SteppeBeat-debug-apk` (внутри архива лежит `music-app-debug.apk`).
 
+Тот же APK без архива после каждой успешной сборки кладётся в отдельную ветку `steppe-beat-apk`
+(файл `SteppeBeat.apk`, в ветке всегда один коммит с последней сборкой). Скачать прямо на телефон:
+https://github.com/JohnyBoy777/CryptoPulseWidget/raw/steppe-beat-apk/SteppeBeat.apk
+
 Если сборка падает, ошибки компилятора выводятся в аннотациях запуска (скрипт `.github/scripts/report_errors.py`).
 
 ## Известные ограничения
