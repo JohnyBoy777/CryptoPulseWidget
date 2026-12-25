@@ -66,7 +66,7 @@ final class MarketRepo {
     static boolean isFresh(Context c, long maxAgeMs) {
         long t = cacheTime(c);
         long age = System.currentTimeMillis() - t;
-        return t > 0 && age >= 0 && age < maxAgeMs;
+        return t > 0 && age >= 0 && age < maxAgeMs && load(c) != null;
     }
 
     /** 0 = график за 24 часа, 1 = график за 7 дней. */
@@ -95,24 +95,13 @@ final class MarketRepo {
     static void refresh(Context c) throws IOException, JSONException {
         String json = new String(httpGet(API_URL, "application/json"), StandardCharsets.UTF_8);
         Quote[] parsed = parse(json);
-        boolean any = false;
-        for (Quote q : parsed) {
-            if (q != null) {
-                any = true;
-            }
-        }
-        if (!any) {
-            throw new IOException("Пустой ответ");
-        }
         prefs(c).edit().putString(KEY_JSON, json).putLong(KEY_TIME, System.currentTimeMillis()).apply();
         for (Quote q : parsed) {
-            if (q != null) {
-                downloadLogo(c, q);
-            }
+            downloadLogo(c, q);
         }
     }
 
-    private static Quote[] parse(String json) throws JSONException {
+    static Quote[] parse(String json) throws JSONException {
         JSONArray array = new JSONArray(json);
         Quote[] out = new Quote[Coins.COUNT];
         for (int i = 0; i < array.length(); i++) {
@@ -125,16 +114,24 @@ final class MarketRepo {
                 continue;
             }
             double price = o.optDouble("current_price", Double.NaN);
-            if (Double.isNaN(price)) {
+            if (!Double.isFinite(price) || price <= 0) {
                 continue;
             }
             double c24 = o.optDouble("price_change_percentage_24h_in_currency", Double.NaN);
-            if (Double.isNaN(c24)) {
+            if (!Double.isFinite(c24)) {
                 c24 = o.optDouble("price_change_percentage_24h", Double.NaN);
             }
             double c7 = o.optDouble("price_change_percentage_7d_in_currency", Double.NaN);
+            if (!Double.isFinite(c24)) c24 = Double.NaN;
+            if (!Double.isFinite(c7)) c7 = Double.NaN;
             out[index] = new Quote(Coins.IDS[index], price, c24, c7, readSeries(o),
                     o.optString("image", ""));
+        }
+        // У всех монет одна метка времени. Сохраняем только полный набор.
+        for (int i = 0; i < out.length; i++) {
+            if (out[i] == null) {
+                throw new JSONException("Missing valid price for " + Coins.IDS[i]);
+            }
         }
         return out;
     }
@@ -153,7 +150,7 @@ final class MarketRepo {
         double last = Double.NaN;
         for (int i = 0; i < n; i++) {
             double v = prices.optDouble(i, Double.NaN);
-            if (Double.isNaN(v)) {
+            if (!Double.isFinite(v) || v <= 0) {
                 v = last;
             }
             out[i] = v;
