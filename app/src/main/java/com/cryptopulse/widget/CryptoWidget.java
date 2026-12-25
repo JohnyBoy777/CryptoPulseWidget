@@ -44,6 +44,9 @@ public class CryptoWidget extends AppWidgetProvider {
 
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
 
+    // Читается и меняется только в WORKER.
+    private static boolean lastRefreshFailed;
+
     // ---- события ----
 
     @Override
@@ -115,7 +118,7 @@ public class CryptoWidget extends AppWidgetProvider {
         boolean cacheOnly = policy == POLICY_CACHE_ONLY
                 || (policy == POLICY_AUTO && MarketRepo.isFresh(app, FRESH_MS));
         if (cacheOnly) {
-            render(app, manager, ids, false, false);
+            render(app, manager, ids, false, lastRefreshFailed || MarketRepo.load(app) == null);
             return;
         }
 
@@ -123,23 +126,23 @@ public class CryptoWidget extends AppWidgetProvider {
         if (policy == POLICY_FORCE || MarketRepo.load(app) == null) {
             render(app, manager, ids, true, false);
         }
-        boolean offline = false;
         try {
             MarketRepo.refresh(app);
+            lastRefreshFailed = false;
         } catch (Exception e) {
-            offline = true;
+            lastRefreshFailed = true;
         }
-        render(app, manager, ids, false, offline);
+        render(app, manager, ids, false, lastRefreshFailed);
     }
 
     private static void render(Context app, AppWidgetManager manager, int[] ids,
-                               boolean spinner, boolean offline) {
-        manager.updateAppWidget(ids, buildViews(app, spinner, offline));
+                               boolean spinner, boolean failed) {
+        manager.updateAppWidget(ids, buildViews(app, spinner, failed));
     }
 
     // ---- разметка ----
 
-    private static RemoteViews buildViews(Context ctx, boolean spinner, boolean offline) {
+    private static RemoteViews buildViews(Context ctx, boolean spinner, boolean failed) {
         float dp = ctx.getResources().getDisplayMetrics().density;
         int mode = MarketRepo.mode(ctx);
         MarketRepo.Quote[] quotes = MarketRepo.load(ctx);
@@ -151,13 +154,13 @@ public class CryptoWidget extends AppWidgetProvider {
         String status;
         int statusColor = ctx.getColor(R.color.text_secondary);
         if (quotes == null) {
-            status = offline ? "Нет сети" : "Загрузка…";
-        } else if (offline) {
-            status = "Нет сети · " + Fmt.time(updated);
+            status = failed ? "Ошибка обновления" : "Загрузка…";
+        } else if (failed) {
+            status = "Сбой · " + Fmt.time(updated);
         } else {
             status = "Обновлено " + Fmt.time(updated);
         }
-        if (offline) {
+        if (failed) {
             statusColor = ctx.getColor(R.color.warn);
         }
         rv.setTextViewText(R.id.status, status);

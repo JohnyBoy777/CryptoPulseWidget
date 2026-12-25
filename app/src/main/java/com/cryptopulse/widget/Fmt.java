@@ -33,10 +33,10 @@ final class Fmt {
         if (Double.isNaN(pct) || Double.isInfinite(pct)) {
             return 0;
         }
-        if (pct > FLAT) {
+        if (pct >= FLAT) {
             return 1;
         }
-        if (pct < -FLAT) {
+        if (pct <= -FLAT) {
             return -1;
         }
         return 0;
